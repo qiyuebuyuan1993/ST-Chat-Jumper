@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=4.3.1";
-import * as constants from "./constants.js?v=4.3.1";
+import { T as __xT } from "./textTable.js?v=4.3.2";
+import * as constants from "./constants.js?v=4.3.2";
 export const requiredServices = [
     "captureViewportAnchor",
     "captureWindowScroll",

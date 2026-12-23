@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=4.3.1";
-import * as constants from "./constants.js?v=4.3.1";
+import { T as __xT } from "./textTable.js?v=4.3.2";
+import * as constants from "./constants.js?v=4.3.2";
 export const requiredServices = [
     "log",
     "toastInfo",
@@ -124,7 +124,7 @@ export function createFeature({ state, dependencies, hostImports }) {
         });
     }
     let flipping = false;
-    async function swipeLatest(direction, reroll = false) {
+    async function swipeLatest(direction, confirmOnly = false) {
         if (flipping)
             return false;
         const ctx = getHostContext();
@@ -133,7 +133,7 @@ export function createFeature({ state, dependencies, hostImports }) {
         const count = Array.isArray(message?.swipes) ? message.swipes.length : 0;
         const current = message?.swipe_id;
         const identity = getCurrentChatId(ctx);
-        const originalText = reroll ? message?.mes : undefined;
+        const originalText = message?.mes;
         if (!message || typeof ctx.swipe?.to !== 'function' || (!right && direction !== hostImports.SWIPE_DIRECTION.LEFT))
             return false;
         const busy = c => {
@@ -145,28 +145,29 @@ export function createFeature({ state, dependencies, hostImports }) {
             dependencies.toastInfo(__xT("TkwXUUDEsQJatblWPA3TKeMO7OHocmRn"));
             return false;
         }
-        if (reroll) {
-            if (!right || message.is_user || message.is_system ||
-                (count ? current !== count - 1 : current != null && current !== 0)) {
-                dependencies.toastInfo(__xT("YlVmn0jKYgTz1-OVdgqRmnZ2nOUTfqpYp2wq6Xm-3eNq3USpGaE"));
-                return false;
-            }
+        const valid = Number.isInteger(current) && current >= 0 && current < count;
+        const first = message.swipes == null && current == null && typeof originalText === 'string' && originalText.trim().length > 0;
+        const atEnd = right && (first || (valid && current === count - 1));
+        if (atEnd && (message.is_user || message.is_system))
+            return false;
+        if (confirmOnly && !atEnd) {
+            dependencies.toastInfo(__xT("YlVmn0jKYgTz1-OVdgqRmnZ2nOUTfqpYp2wq6Xm-3eNq3USpGaE"));
+            return false;
         }
-        else if (!Number.isInteger(current) || current < 0 || current >= count || count < 2 ||
-            (right && current + 1 >= count)) {
-            dependencies.toastInfo(right ? __xT("F3wBs9h0JIHu-NJqEvZ9Q7ZqetMvUNO4dKML-gRoFHres5S5raBQye3oCrOEzIIr") : __xT("kFBgazKxCFJbcvrVY8T"));
+        if (!atEnd && (!valid || count < 2)) {
+            dependencies.toastInfo(__xT("zxc062B2gNCDyoED9zUsPgQwDC74YD"));
             return false;
         }
         flipping = true;
         try {
-            if (reroll && !await showHostDialog('CONFIRM', __xT("pJ_wF5iE6iMOTMcXUD5LW2ijcduo4BD5t90V3iyU7S2vNpG_fmFgAIbC5pi7BQObkjqGo53LkIU")))
+            if (confirmOnly && !await showHostDialog('CONFIRM', __xT("pJ_wF5iE6iMOTMcXUD5LW2ijcduo4BD5t90V3iyU7S2vNpG_fmFgAIbC5pi7BQObkjqGo53LkIU")))
                 return false;
             const live = getHostContext();
             if (state.lifecycle.instanceDestroyed || live?.chat?.at(-1) !== message || getCurrentChatId(live) !== identity ||
-                (reroll && (message.mes !== originalText || message.is_user || message.is_system)) ||
+                (atEnd && (message.mes !== originalText || message.is_user || message.is_system)) ||
                 message.swipe_id !== current || (message.swipes?.length ?? 0) !== count || busy(live))
                 return false;
-            const options = reroll ? {} : { forceSwipeId: right ? current + 1 : (current + count - 1) % count };
+            const options = atEnd ? {} : { forceSwipeId: right ? current + 1 : (current + count - 1) % count };
             await live.swipe.to(null, direction, options);
             return true;
         }

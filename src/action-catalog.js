@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=4.3.1";
-import { ICONS, MAX_TOOLBARS } from "./constants.js?v=4.3.1";
+import { T as __xT } from "./textTable.js?v=4.3.2";
+import { ICONS, MAX_TOOLBARS } from "./constants.js?v=4.3.2";
 export const ACTION_CATALOG = Object.freeze([
     { id: 'prev', label: __xT("dXxilyjs"), icon: 'chevronUp' },
     { id: 'next', label: __xT("dxxilyjs"), icon: 'chevronDown' },
@@ -8,7 +8,7 @@ export const ACTION_CATALOG = Object.freeze([
     { id: 'recent3', label: __xT("JP6LBUEjPBdTjw"), icon: ['num', 3] },
     { id: 'quickEdit', label: __xT("_Ha7yD"), icon: 'pencil' },
     { id: 'quickDelete', label: __xT("03teQTt-sLc"), icon: 'trash' },
-    { id: 'quickPage', label: __xT("xoV0GRiQXAxXao4oyCyNwcMk"), icon: 'fastForward' },
+    { id: 'quickPage', label: __xT("17zZIRa5TGezRQZ9rEjSba"), icon: 'fastForward' },
     { id: 'confirmReroll', label: __xT("JCnSi7-vQnYXaowF1vRnQHMk"), icon: 'restore' },
     { id: 'quickPageLeft', label: __xT("zADAeDya-1XqBI3usXT"), icon: 'fastBackward' },
     { id: 'showRange', label: __xT("xEvbkf9rY6nUlzG5ECU"), icon: 'range' },

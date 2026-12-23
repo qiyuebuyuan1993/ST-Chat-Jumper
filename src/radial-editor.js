@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=4.3.1";
+import { T as __xT } from "./textTable.js?v=4.3.2";
 export const PRIMARY_COUNTS = [4, 8, 12];
 const copy = value => JSON.parse(JSON.stringify(value));
 export function selectedChild(config, index) {

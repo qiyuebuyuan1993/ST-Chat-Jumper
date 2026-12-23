@@ -1,7 +1,7 @@
-import { T as __xT } from "./textTable.js?v=4.3.1";
-import { toolbarTarget } from "./action-catalog.js?v=4.3.1";
-import { EXT_SETTINGS_KEY } from "./constants.js?v=4.3.1";
-import { isIconId, sanitizeIconPath } from "./icon-library.js?v=4.3.1";
+import { T as __xT } from "./textTable.js?v=4.3.2";
+import { toolbarTarget } from "./action-catalog.js?v=4.3.2";
+import { EXT_SETTINGS_KEY } from "./constants.js?v=4.3.2";
+import { isIconId, sanitizeIconPath } from "./icon-library.js?v=4.3.2";
 export const requiredServices = [];
 export const RADIAL_CONFIG_VERSION = 4;
 export function migrateRadialSettings(extensionSettings) {
@@ -85,6 +85,8 @@ export function normalizeRadialConfig(raw) {
                 s.submenu = i.submenu.slice(0, 40);
             if (i.action && typeof i.action.type === 'string' && typeof i.action.id === 'string')
                 s.action = { type: i.action.type.slice(0, 40), id: i.action.id.slice(0, 100) };
+            if (s.action?.type === 'plugin' && s.action.id === 'quickPage' && s.label === __xT("xoV0GRiQXAxXao4oyCyNwcMk"))
+                s.label = __xT("17zZIRa5TGezRQZ9rEjSba");
             const target = toolbarTarget(i.action);
             if (target !== undefined)
                 s.action.target = target;

@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=4.3.1";
+import { T as __xT } from "./textTable.js?v=4.3.2";
 export const PLUGIN_NS = 'stcj';
 export const ROOT_ID = 'stcj-root';
 export const STORAGE_KEY = 'st_chat_jumper_settings_v1';
@@ -50,7 +50,7 @@ export const CONFIGURABLE_BUTTONS = [
     { id: 'recent3', label: __xT("JP6LBUEjPBdTjw"), defaultEnabled: true, order: 1 },
     { id: 'recent2', label: __xT("JP6LBUEjPudTjw"), defaultEnabled: true, order: 2 },
     { id: 'recent1', label: __xT("JP6LBUEjPEdTjw"), defaultEnabled: true, order: 3 },
-    { id: 'quickPage', label: __xT("xoV0GRiQXAxXao4oyCyNwcMk"), defaultEnabled: true, order: 4 },
+    { id: 'quickPage', label: __xT("17zZIRa5TGezRQZ9rEjSba"), defaultEnabled: true, order: 4 },
     { id: 'quickPageLeft', label: __xT("zADAeDya-1XqBI3usXT"), defaultEnabled: true, order: 5 },
     { id: 'showRange', label: __xT("xEvbkf9rY6nUlzG5ECU"), defaultEnabled: true, order: 6 },
     { id: 'toggleOrientation', label: __xT("H9OpvFKREPgOoGWP2cH"), defaultEnabled: true, order: 7 },
