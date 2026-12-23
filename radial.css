@@ -273,3 +273,8 @@
   #stcj-page-buttons>button { align-self:flex-start; }
   #stcj-page-buttons .stcj-lib-line input { font-size:16px; }
 }
+
+.stcj-original-icon { pointer-events:none; }
+:is(#stcj-root,.stcj-bar-preview) .stcj-btn .stcj-original-icon { font-size:17px; }
+.stcj-lib-icon .stcj-original-icon { font-size:18px; }
+:is(.stcj-btn,.stcj-lib-icon,.stcj-sector-icon) canvas.stcj-original-icon { display:block; width:1.1em; height:1.1em; }

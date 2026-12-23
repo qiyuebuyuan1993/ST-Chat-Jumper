@@ -1,6 +1,7 @@
-import { T as __xT } from "./textTable.js?v=4.4.0";
-import { EXT_SETTINGS_KEY, ICONS, MAX_TOOLBARS } from "./constants.js?v=4.4.0";
-import { discover, floorControl, pickTarget, pressControl, readingRow, resolveButton } from "./button-discovery.js?v=4.4.0";
+import { T as __xT } from "./textTable.js?v=4.4.1";
+import { drawArtwork, readArtwork, rememberArtwork } from "./button-icons.js?v=4.4.1";
+import { EXT_SETTINGS_KEY, ICONS, MAX_TOOLBARS } from "./constants.js?v=4.4.1";
+import { discover, floorControl, pickTarget, pressControl, readingRow, resolveButton } from "./button-discovery.js?v=4.4.1";
 const messages = [
     { id: 'ext-tuiqiao-lens', label: __xT("MlpnA54cH5kSrr44jcykBLGu"), icon: 'eye' },
     { id: 'ext-baibai-tag', label: __xT("Wf8KXYuuDqQy__6t7MeKejtrBxT"), icon: 'picture' },
@@ -74,32 +75,72 @@ function pick(dialog, done) {
     cancel.focus({ preventScroll: true });
     return () => finish(null, true);
 }
-export function createButtonLibrary(deps, register, list) {
+export function createButtonLibrary(deps, register, list, refresh) {
     const saved = new Map();
-    let stopPick;
+    let stopPick, frame, stopEvents;
+    function queueSync() {
+        if (frame != null || ![...saved.values()].some(s => s.item.follow))
+            return;
+        frame = window.requestAnimationFrame?.(() => { frame = null; syncArtwork(); });
+    }
+    function updateArt(record, art) {
+        if (record.art === art || (art && art.localName !== 'canvas' && art.isEqualNode(record.art || null)))
+            return false;
+        record.art = art;
+        rememberArtwork(record.panel, art);
+        return true;
+    }
+    function syncArtwork(found = []) {
+        const cache = new Map();
+        const byKey = new Map(found.map(item => [item.scope + ':' + item.key, item]));
+        let changed = false;
+        for (const record of saved.values()) {
+            if (!record.item.follow)
+                continue;
+            const source = byKey.get(record.item.scope + ':' + record.item.key);
+            if (source) {
+                if (updateArt(record, source.art))
+                    changed = true;
+            }
+            else if (!found.length || record.item.scope === 'manual') {
+                const el = resolveButton(record.item, cache);
+                if (el && updateArt(record, readArtwork(el)))
+                    changed = true;
+            }
+        }
+        if (changed)
+            refresh();
+    }
     function persist() {
         const ctx = deps.getHostContext();
         const settings = ctx.extensionSettings[EXT_SETTINGS_KEY] ??= {};
         settings.buttonLibrary = [...saved.values()].map(value => value.item);
         ctx.saveSettingsDebounced?.();
     }
-    function attach({ id, scope, key, label, icon }) {
+    function attach({ id, scope, key, label, icon, follow = icon === 'layers' }, art) {
         if (saved.size >= 24 || typeof id !== 'string' || !/^ext-local-[a-z0-9]{1,30}$/.test(id) ||
             typeof key !== 'string' || !key || key.length > 160 || typeof scope !== 'string' || scope.length > 40 ||
             typeof icon !== 'string' || !Object.hasOwn(icons, icon))
             throw Error('invalid binding');
-        const item = { id, scope, key, label, icon };
+        const item = { id, scope, key, label, icon, follow: follow === true };
         const off = register({ id, label, icon, open: () => {
-                if (!pressControl(resolveButton(item)))
+                const el = resolveButton(item);
+                const record = saved.get(id);
+                if (el && item.follow && updateArt(record, readArtwork(el)))
+                    refresh();
+                if (!pressControl(el))
                     deps.toastInfo(label + __xT("Ur21emU2HFBfs8tlO0AOhqBzAZLekBhVoqiFUqfELPpDoiU2DV-ZUD"));
             } });
-        saved.set(id, { item, off });
+        const panel = list().find(p => p.id === id);
+        saved.set(id, { item, off, panel, art: item.follow ? art : null });
+        if (item.follow && art)
+            rememberArtwork(panel, art);
     }
     function mount() {
         for (const msg of messages)
-            register({ ...msg, open() {
-                    if (!pressControl(floorControl(msg.id)))
-                        deps.toastInfo(__xT("stAxEbJ-_ntrJRWSXlAANcnI") + msg.label + __xT("Z3SbYT0lDEmO1Py5DS9XieKCXTDR93Bv2_SUsU"));
+            register({ ...msg, open(row) {
+                    if (!pressControl(floorControl(msg.id, row)))
+                        deps.toastInfo((row ? __xT("lEHEgkBHD2F2HU") : __xT("w1mPXyjs")) + __xT("zG6ZDvj5ZxdbkPFf") + msg.label + __xT("Z3SbYT0lDEmO1Py5DS9XieKCXTDR93Bv2_SUsU"));
                 } });
         const items = deps.getHostContext()?.extensionSettings?.[EXT_SETTINGS_KEY]?.buttonLibrary;
         if (Array.isArray(items))
@@ -109,6 +150,16 @@ export function createButtonLibrary(deps, register, list) {
                 }
                 catch { }
             }
+        const ctx = deps.getHostContext(), source = ctx?.eventSource;
+        const types = ctx?.eventTypes || ctx?.event_types;
+        if (source?.on && source.removeListener && types) {
+            const events = [types.APP_READY, types.CHAT_CHANGED].filter(Boolean);
+            for (const event of events)
+                source.on(event, queueSync);
+            stopEvents = () => { for (const event of events)
+                source.removeListener(event, queueSync); };
+        }
+        queueSync();
     }
     function show(page, wheel) {
         const dialog = page.closest('dialog');
@@ -133,8 +184,10 @@ export function createButtonLibrary(deps, register, list) {
             filter.type = 'search';
             filter.placeholder = __xT("wsmBJdxDtOa");
             filter.setAttribute('aria-label', __xT("wsmBJdxDtOa"));
-            make(page, 'p', note || __xT("n7hxm1x7Sqavtr7hCPhqItzQs9kOTKaUDivUTwa8IHV318QEZ-uFqQFitC712q4F9_qaPYqLOMQwambS"), 'stcj-page-subtitle').setAttribute('role', 'status');
+            make(page, 'p', note || __xT("ESWDKvH3dJG9HkkrLomcgK3j3gmCZGLgryR-7T4b5S9JyX2pac87pvwkoLwlXXXStKq713cGKxsJKZW4Ci1Po7PMEYTL4Jq7KU98RU"), 'stcj-page-subtitle').setAttribute('role', 'status');
             const row = readingRow(), groups = new Map(), entries = list();
+            const found = discover(row);
+            syncArtwork(found);
             const add = (name, item, hint) => {
                 let group = groups.get(name);
                 if (!group) {
@@ -145,7 +198,8 @@ export function createButtonLibrary(deps, register, list) {
                 const b = button(group, '', () => edit(item));
                 b.dataset.entry = item.id || item.scope;
                 const mark = make(b, 'span', null, 'stcj-lib-icon');
-                mark.innerHTML = ICONS[item.icon || 'layers'];
+                if (!drawArtwork(mark, item.art || saved.get(item.id)?.art))
+                    mark.innerHTML = ICONS[item.icon || 'layers'];
                 const info = make(b, 'span', item.label);
                 make(info, 'small', hint);
             };
@@ -161,7 +215,7 @@ export function createButtonLibrary(deps, register, list) {
                 add(__xT("fclTfUh9vHB"), item, panel ? __xT("YyOIzAwwBm9t2a") : __xT("4Qut2s2WbzT"));
             }
             const collected = new Set([...saved.values()].map(s => s.item.scope + ':' + s.item.key));
-            for (const item of discover(row)) {
+            for (const item of found) {
                 if (!collected.has(item.scope + ':' + item.key))
                     add(__xT("0MUt2Giw82B"), item, item.group);
             }
@@ -200,7 +254,25 @@ export function createButtonLibrary(deps, register, list) {
                 name.value = target.label;
                 name.maxLength = 40;
                 name.setAttribute('aria-label', __xT("3ssu3SXg_2V"));
-                icon = select(form, __xT("3ssu3vYNw3U"), Object.entries(icons));
+            }
+            const record = saved.get(existing?.id);
+            const original = target.art || (record && (readArtwork(resolveButton(record.item)) || record.art));
+            if (!existing || record) {
+                const line = make(card, 'div', null, 'stcj-lib-line');
+                const preview = make(line, 'span', null, 'stcj-lib-icon');
+                icon = select(line, __xT("3ssu3vYNw3U"), [['auto', original ? __xT("nekkQmUeUC11jU") : __xT("SyjYEffYIBHL_4QqyMh5AmiB9eq")], ...Object.entries(icons)]);
+                icon.value = !record || record.item.follow ? 'auto' : record.item.icon;
+                icon.onchange = () => {
+                    if (icon.value === 'auto' && drawArtwork(preview, original))
+                        return;
+                    preview.innerHTML = ICONS[icon.value === 'auto' ? 'layers' : icon.value];
+                };
+                icon.onchange();
+                if (record)
+                    button(line, __xT("xkokz7YNw3U"), () => bind(() => __xT("9cCFK2SfidDDMAlptR1o5S_mV71Zf4VjcvTpKV5TuPK7Dw")));
+            }
+            function preference() {
+                return { follow: icon.value === 'auto', icon: icon.value === 'auto' ? 'layers' : icon.value };
             }
             function bind(callback) {
                 if (!deps.getHostContext()?.extensionSettings) {
@@ -214,14 +286,21 @@ export function createButtonLibrary(deps, register, list) {
                         return;
                     }
                     const id = 'ext-local-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
-                    item = { id, label: name.value.trim(), icon: icon.value, scope: target.scope, key: target.key };
+                    item = { id, label: name.value.trim(), ...preference(), scope: target.scope, key: target.key };
                     try {
-                        attach(item);
+                        attach(item, original);
                     }
                     catch {
                         status.textContent = __xT("C7Rpjbgl1x6i19XJA8RYP8G5JQUCx8jpemWXUDhRGsEFpEFU");
                         return;
                     }
+                    persist();
+                }
+                else if (record && (preference().icon !== record.item.icon || preference().follow !== record.item.follow)) {
+                    item = { ...record.item, ...preference() };
+                    record.off();
+                    saved.delete(item.id);
+                    attach(item, original);
                     persist();
                 }
                 if (!list().some(p => p.id === item.id))
@@ -282,5 +361,6 @@ export function createButtonLibrary(deps, register, list) {
         }
         browse();
     }
-    return { mount, show, dispose() { stopPick?.(); stopPick = null; saved.clear(); } };
+    return { mount, show, dispose() { stopEvents?.(); if (frame != null)
+            window.cancelAnimationFrame?.(frame); stopPick?.(); stopPick = null; saved.clear(); } };
 }

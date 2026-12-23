@@ -1,4 +1,5 @@
-import { T as __xT } from "./textTable.js?v=4.4.0";
+import { T as __xT } from "./textTable.js?v=4.4.1";
+import { readArtwork } from "./button-icons.js?v=4.4.1";
 const areas = {
     floor: [__xT("w1mPXyjs"), '.mes_button,button,[role="button"]'],
     extensionsMenu: [__xT("8d6xCD"), '.list-group-item,button,[role="button"],.menu_button'],
@@ -122,16 +123,17 @@ function manual(el) {
 export function discover(row) {
     const results = [];
     for (const scope of Object.keys(areas)) {
-        for (const found of candidates(scope, row).values())
+        const group = candidates(scope, row);
+        for (const found of group.values())
             if (found)
-                results.push(found.item);
+                results.push({ ...found.item, art: readArtwork(found.el) });
     }
     for (const host of document.body.children) {
         if (host.id === 'chat' || Object.hasOwn(areas, host.id) || host.matches('script,style,link,dialog,form,#sheld'))
             continue;
         const item = manual(host);
         if (item) {
-            results.push(item);
+            results.push({ ...item, art: readArtwork(host) });
             continue;
         }
         if (!host.id || host.childElementCount > 16 || host.matches(avoid))
@@ -141,12 +143,12 @@ export function discover(row) {
                 continue;
             const nested = manual(child);
             if (nested)
-                results.push(nested);
+                results.push({ ...nested, art: readArtwork(child) });
         }
     }
     return results;
 }
-export function resolveButton({ scope, key }) {
+export function resolveButton({ scope, key }, cache) {
     if (scope === 'manual' && key.startsWith('id:')) {
         const el = document.getElementById(key.slice(3));
         return manual(el)?.key === key ? el : null;
@@ -159,7 +161,9 @@ export function resolveButton({ scope, key }) {
     }
     if (!Object.hasOwn(areas, scope))
         return null;
-    return candidates(scope, scope === 'floor' ? readingRow() : null).get(key)?.el ?? null;
+    const group = cache?.get(scope) ?? candidates(scope, scope === 'floor' ? readingRow() : null);
+    cache?.set(scope, group);
+    return group.get(key)?.el ?? null;
 }
 export function pickTarget(hit) {
     if (!hit || hit.closest(avoid))
@@ -177,11 +181,16 @@ export function pickTarget(hit) {
             continue;
         const item = describe(el, scope);
         if (item && candidates(scope, row).get(item.key)?.el === el)
-            return item;
+            return { ...item, art: readArtwork(el) };
         return null;
     }
     const el = hit.closest(floating);
-    return manual(el) || manual(el?.parentElement?.closest(floating));
+    for (const control of [el, el?.parentElement?.closest(floating)]) {
+        const item = manual(control);
+        if (item)
+            return { ...item, art: readArtwork(control) };
+    }
+    return null;
 }
 export function pressControl(el) {
     if (!enabled(el))

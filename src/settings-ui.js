@@ -1,9 +1,9 @@
-import { T as __xT } from "./textTable.js?v=4.4.0";
-import { isPanelId } from "./panel-buttons.js?v=4.4.0";
-import { RADIAL_CONFIG_VERSION } from "./radial-config.js?v=4.4.0";
-import { mountToolbarEditor } from "./toolbar-editor.js?v=4.4.0";
-import * as constants from "./constants.js?v=4.4.0";
-import { findCatalogAction } from "./action-catalog.js?v=4.4.0";
+import { T as __xT } from "./textTable.js?v=4.4.1";
+import { isPanelId } from "./panel-buttons.js?v=4.4.1";
+import { RADIAL_CONFIG_VERSION } from "./radial-config.js?v=4.4.1";
+import { mountToolbarEditor } from "./toolbar-editor.js?v=4.4.1";
+import * as constants from "./constants.js?v=4.4.1";
+import { findCatalogAction } from "./action-catalog.js?v=4.4.1";
 export const requiredServices = [
     "createToolbarPreview",
     "formatRootScalePercent",

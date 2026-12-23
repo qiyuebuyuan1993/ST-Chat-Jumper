@@ -1,6 +1,6 @@
-import { T as __xT } from "./textTable.js?v=4.4.0";
-import { createButtonLibrary } from "./button-library.js?v=4.4.0";
-import { ICONS } from "./constants.js?v=4.4.0";
+import { T as __xT } from "./textTable.js?v=4.4.1";
+import { createButtonLibrary } from "./button-library.js?v=4.4.1";
+import { ICONS } from "./constants.js?v=4.4.1";
 export const requiredServices = ['getHostContext', 'getToolbarCount', 'getButtonSettings', 'saveButtonSettings', 'registerShortcutAction', 'refreshButtonLayout', 'toastInfo'];
 const key = Symbol.for('st.chat-jumper.buttons.v1');
 const eventName = 'st:chat-jumper:buttons-changed';
@@ -31,7 +31,7 @@ export function createFeature({ dependencies }) {
         }
         const panel = Object.freeze({ id, label: label.trim(), icon, defaultEnabled: false });
         const detach = dependencies.registerShortcutAction({
-            ...panel, type: 'plugin', execute: () => openPanelButton(id),
+            ...panel, type: 'plugin', execute: options => openPanelButton(id, options?.row),
         });
         panels.set(id, { panel, open, detach });
         refresh();
@@ -44,14 +44,14 @@ export function createFeature({ dependencies }) {
         };
     }
     function listPanelButtons() { return Array.from(panels.values(), e => e.panel); }
-    async function openPanelButton(id) {
+    async function openPanelButton(id, row) {
         const entry = panels.get(id);
         if (!entry || busy.has(id))
             return false;
         busy.add(id);
         try {
             const { open } = entry;
-            if (await open() !== false)
+            if (await (row ? open(row) : open()) !== false)
                 return true;
             dependencies.toastInfo(entry.panel.label + __xT("MzOw_E8yZc7zj2PMCIFJhhZYrx35iTdmmAc4O0kNE8D"));
         }
@@ -84,7 +84,7 @@ export function createFeature({ dependencies }) {
             getHostContext: dependencies.getHostContext, getToolbarCount: dependencies.getToolbarCount,
             getButtonSettings: dependencies.getButtonSettings, saveButtonSettings: dependencies.saveButtonSettings,
             refreshButtonLayout: dependencies.refreshButtonLayout, toastInfo: dependencies.toastInfo,
-        }, def => register(def, true), listPanelButtons);
+        }, def => register(def, true), listPanelButtons, refresh);
         library.mount();
         window[key] = api;
         window.dispatchEvent(new Event(eventName));

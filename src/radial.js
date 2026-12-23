@@ -1,7 +1,7 @@
-import { T as __xT } from "./textTable.js?v=4.4.0";
-import { resolveSubringBounds, resolveWheelAppearance, arcHitIndex } from "./radial-view.js?v=4.4.0";
-import { normalizeRadialAppearance } from "./radial-config.js?v=4.4.0";
-export const requiredServices = ['getRadialConfig', 'executeShortcutAction', 'createRadialView', 'loadIconLibrary', 'iconLibraryStatus', 'getCurrentFloor', 'listenChatSurface', 'isChatFrame', 'getSelectionInfo', 'shouldSuppressButtonAction', 'toastInfo'];
+import { T as __xT } from "./textTable.js?v=4.4.1";
+import { resolveSubringBounds, resolveWheelAppearance, arcHitIndex } from "./radial-view.js?v=4.4.1";
+import { normalizeRadialAppearance } from "./radial-config.js?v=4.4.1";
+export const requiredServices = ['getHostContext', 'getCurrentChatId', 'getRadialConfig', 'executeShortcutAction', 'createRadialView', 'loadIconLibrary', 'iconLibraryStatus', 'getCurrentFloor', 'listenChatSurface', 'isChatFrame', 'getSelectionInfo', 'shouldSuppressButtonAction', 'toastInfo'];
 export function radialHitTest(x, y, center, count, deadZone, cancelDistance, rotation = 0) {
     const dx = x - center.x, dy = y - center.y;
     const distance = Math.hypot(dx, dy);
@@ -63,11 +63,28 @@ export function createFeature({ state, dependencies }) {
             previousFocus = null;
         }
     }
+    function captureHeldRow(target) {
+        const row = target?.closest?.('#chat > .mes[mesid]');
+        const id = row?.getAttribute?.('mesid');
+        if (!/^(0|[1-9]\d*)$/.test(id))
+            return () => null;
+        const ctx = dependencies.getHostContext();
+        const chatId = dependencies.getCurrentChatId(ctx);
+        const message = ctx?.chat?.[id], swipe = message?.swipe_id, text = message?.mes;
+        return () => {
+            const live = dependencies.getHostContext();
+            if (!message || live?.chat?.[id] !== message || message.swipe_id !== swipe || message.mes !== text ||
+                dependencies.getCurrentChatId(live) !== chatId || !row.isConnected ||
+                row.parentElement !== document.getElementById('chat') || row.getAttribute('mesid') !== id)
+                return null;
+            return row;
+        };
+    }
     function dispatch(action) {
-        const selectionInfo = active.selectionInfo;
+        const { selectionInfo, heldRow } = active;
         cancelRadial();
         if (action)
-            void dependencies.executeShortcutAction(action, selectionInfo);
+            void dependencies.executeShortcutAction(action, selectionInfo, heldRow);
     }
     function bindRadialLauncher(button) {
         for (const [el, remove] of launchers)
@@ -466,6 +483,7 @@ export function createFeature({ state, dependencies }) {
         function startHold(p) {
             if (pending !== p || !openRadial(p.x, p.y, p.id, true, { keepFocus: true, selectionInfo: p.selectionInfo, holdTarget: p.target }))
                 return;
+            active.heldRow = p.heldRow;
             active.releaseTouch = dependencies.listenChatSurface('touchmove', ({ event, innerTarget }) => {
                 if (holding(innerTarget) && event.cancelable)
                     event.preventDefault();
@@ -514,8 +532,10 @@ export function createFeature({ state, dependencies }) {
                 taps = null;
             const selectionInfo = taps ? taps.selectionInfo : dependencies.getSelectionInfo();
             pending = { id: e.pointerId, x, y, touch, time, config: c, frame, target: innerTarget, mode, selectionInfo };
-            if (mode === 'longPress')
+            if (mode === 'longPress') {
+                pending.heldRow = captureHeldRow(input.target);
                 holdTimer = setTimeout(startHold, c.longPress, pending);
+            }
         }, true);
         function contact(p, id) { return p?.id === id ? p : p?.second?.id === id ? p?.second : null; }
         surface('pointermove', ({ event: e, x, y }) => {

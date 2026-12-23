@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=4.4.0";
+import { T as __xT } from "./textTable.js?v=4.4.1";
 export const requiredServices = ['getToolbarEntryPlacement', 'saveToolbarEntryPlacement', 'toggleToolbarVisibility'];
 const ENTRY_ID = 'stcj-toolbar-entry';
 const QR_CONTAINERS = '#qr--bar > .qr--buttons, #qr--popout > .qr--body > .qr--buttons';

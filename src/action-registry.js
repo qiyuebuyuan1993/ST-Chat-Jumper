@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=4.4.0";
-import { ACTION_CATALOG, toolbarTarget } from "./action-catalog.js?v=4.4.0";
+import { T as __xT } from "./textTable.js?v=4.4.1";
+import { ACTION_CATALOG, toolbarTarget } from "./action-catalog.js?v=4.4.1";
 export const requiredServices = ['handleAction', 'isSelectionCurrent', 'isSwipePreviewerAvailable', 'toastInfo', 'getToolbarCount'];
 export function createFeature({ dependencies }) {
     const actions = new Map();
@@ -23,7 +23,7 @@ export function createFeature({ dependencies }) {
         const action = actions.get(`${ref?.type}:${ref?.id}`);
         return !!action && (!action.requires || !!requirements[action.requires]?.());
     }
-    async function executeShortcutAction(ref, selectionInfo) {
+    async function executeShortcutAction(ref, selectionInfo, heldRow) {
         const action = actions.get(`${ref?.type}:${ref?.id}`);
         if (!action) {
             dependencies.toastInfo(__xT("PxwqzapsZXSNK90Gid1xs4Dnvde863Qd8pV"));
@@ -39,6 +39,14 @@ export function createFeature({ dependencies }) {
             if (typeof index === 'number' && index >= dependencies.getToolbarCount()) {
                 dependencies.toastInfo(__xT("stAxEifPVYhBJCWnXlyvJQ-R") + (index + 1) + __xT("cf9gD_vOhZjgX62f"));
                 return false;
+            }
+            if (heldRow && action.type === 'plugin' && ['ext-tuiqiao-lens', 'ext-baibai-tag'].includes(action.id)) {
+                const row = heldRow();
+                if (!row) {
+                    dependencies.toastInfo(__xT("TjpCMXhReDLYtayejmBtHGteivpjqeh5FK3Ggp3iCQZD-lsPLJR8Orhe"));
+                    return false;
+                }
+                return (await action.execute({ row })) !== false;
             }
             if (index !== undefined)
                 await action.execute({ index });

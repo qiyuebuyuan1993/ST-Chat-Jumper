@@ -1,6 +1,7 @@
-import { T as __xT } from "./textTable.js?v=4.4.0";
-import * as constants from "./constants.js?v=4.4.0";
-import { iconSvg, actionIconSvg, formatLiveFloor } from "./action-catalog.js?v=4.4.0";
+import { T as __xT } from "./textTable.js?v=4.4.1";
+import * as constants from "./constants.js?v=4.4.1";
+import { drawPanelArtwork } from "./button-icons.js?v=4.4.1";
+import { iconSvg, actionIconSvg, formatLiveFloor } from "./action-catalog.js?v=4.4.1";
 export const requiredServices = [
     "applyFavoritePanelPosition",
     "applyFavoritePanelSize",
@@ -150,7 +151,8 @@ export function createFeature({ state, dependencies }) {
     }
     function syncPanelButtons(bar, preview) {
         const old = new Map([...bar.querySelectorAll('[data-stcj-panel]')].map(btn => [btn.dataset.action, btn]));
-        for (const { id, label, icon } of dependencies.listPanelButtons()) {
+        for (const panel of dependencies.listPanelButtons()) {
+            const { id, label, icon } = panel;
             const btn = old.get(id) || document.createElement('button');
             if (!old.has(id)) {
                 btn.type = 'button';
@@ -166,7 +168,11 @@ export function createFeature({ state, dependencies }) {
                 btn.title = label;
                 btn.setAttribute('aria-label', label);
             }
-            if (btn.dataset.icon !== icon) {
+            if (drawPanelArtwork(btn, panel)) {
+                if (btn.dataset.icon !== 'original')
+                    btn.dataset.icon = 'original';
+            }
+            else if (btn.dataset.icon !== icon) {
                 btn.dataset.icon = icon;
                 btn.innerHTML = iconSvg(icon);
             }

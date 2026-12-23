@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=4.4.0";
-import { ICONS, MAX_TOOLBARS } from "./constants.js?v=4.4.0";
+import { T as __xT } from "./textTable.js?v=4.4.1";
+import { ICONS, MAX_TOOLBARS } from "./constants.js?v=4.4.1";
 export const ACTION_CATALOG = Object.freeze([
     { id: 'prev', label: __xT("dXxilyjs"), icon: 'chevronUp' },
     { id: 'next', label: __xT("dxxilyjs"), icon: 'chevronDown' },
