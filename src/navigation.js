@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=4.3.2";
-import * as constants from "./constants.js?v=4.3.2";
+import { T as __xT } from "./textTable.js?v=4.3.3";
+import * as constants from "./constants.js?v=4.3.3";
 export const requiredServices = [
     "clamp",
     "executeChatJump",
@@ -138,7 +138,7 @@ export function createFeature({ state, dependencies, hostImports }) {
             dependencies.toastWarn(__xT("vkktYS9QhoXfkpcQaZf_AU"));
             return false;
         }
-        if (typeof ctx?.swipe?.to !== 'function') {
+        if (isLeft && typeof ctx?.swipe?.to !== 'function') {
             dependencies.toastWarn(`${__xT("MAn08I0uBPXCZvrVYsH")}${directionText}${__xT("tfmGuTq-")}`);
             return false;
         }
@@ -151,7 +151,7 @@ export function createFeature({ state, dependencies, hostImports }) {
             return true;
         }
         catch (e) {
-            dependencies.log(__xT("Bcl_t3-GipyQglvbgir6hRPY42vU_a"), e);
+            dependencies.log(__xT("gvo4Hji2zIL"), e);
             dependencies.toastInfo(`${__xT("6QlOy9F-izniV9u-sEfSLa")}${pageDirectionText}${__xT("O5j827Ju-iD")}`);
             return false;
         }

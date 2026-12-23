@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=4.3.2";
-import * as constants from "./constants.js?v=4.3.2";
+import { T as __xT } from "./textTable.js?v=4.3.3";
+import * as constants from "./constants.js?v=4.3.3";
 export const requiredServices = [
     "log",
     "toastInfo",
@@ -123,6 +123,15 @@ export function createFeature({ state, dependencies, hostImports }) {
             timer = setTimeout(() => finish(find?.()), timeoutMs);
         });
     }
+    function nativeRightArrow(index) {
+        const chat = getChatContainer();
+        if (!chat)
+            return null;
+        const selector = '.mes.last_mes[mesid="' + index + '"]';
+        const tail = chat.lastElementChild;
+        const row = tail?.matches(selector) ? tail : chat.querySelector(':scope > ' + selector);
+        return row?.querySelector(':scope > .swipeRightBlock > .swipe_right, :scope > .swipe_right') ?? null;
+    }
     let flipping = false;
     async function swipeLatest(direction, confirmOnly = false) {
         if (flipping)
@@ -134,7 +143,7 @@ export function createFeature({ state, dependencies, hostImports }) {
         const current = message?.swipe_id;
         const identity = getCurrentChatId(ctx);
         const originalText = message?.mes;
-        if (!message || typeof ctx.swipe?.to !== 'function' || (!right && direction !== hostImports.SWIPE_DIRECTION.LEFT))
+        if (!message || (!right && direction !== hostImports.SWIPE_DIRECTION.LEFT))
             return false;
         const busy = c => {
             const generating = typeof c.isGenerating === 'function' ? c.isGenerating() : c.isGenerating;
@@ -162,11 +171,26 @@ export function createFeature({ state, dependencies, hostImports }) {
         try {
             if (confirmOnly && !await showHostDialog('CONFIRM', __xT("pJ_wF5iE6iMOTMcXUD5LW2ijcduo4BD5t90V3iyU7S2vNpG_fmFgAIbC5pi7BQObkjqGo53LkIU")))
                 return false;
+            if (atEnd && !confirmOnly)
+                await Promise.resolve();
             const live = getHostContext();
             if (state.lifecycle.instanceDestroyed || live?.chat?.at(-1) !== message || getCurrentChatId(live) !== identity ||
                 (atEnd && (message.mes !== originalText || message.is_user || message.is_system)) ||
                 message.swipe_id !== current || (message.swipes?.length ?? 0) !== count || busy(live))
                 return false;
+            if (atEnd) {
+                const arrow = nativeRightArrow(live.chat.length - 1);
+                if (arrow) {
+                    if (!arrow.isConnected || arrow.matches(':disabled, [disabled], [aria-disabled="true"]') || arrow.closest('[inert]'))
+                        return false;
+                    arrow.click();
+                    return true;
+                }
+            }
+            if (typeof live.swipe?.to !== 'function') {
+                dependencies.toastInfo(__xT("T8Rgh5scYVFYVvBgkHAZtsx8MJ_4YD"));
+                return false;
+            }
             const options = atEnd ? {} : { forceSwipeId: right ? current + 1 : (current + count - 1) % count };
             await live.swipe.to(null, direction, options);
             return true;

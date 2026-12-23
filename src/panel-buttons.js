@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=4.3.2";
-import { ICONS } from "./constants.js?v=4.3.2";
+import { T as __xT } from "./textTable.js?v=4.3.3";
+import { ICONS } from "./constants.js?v=4.3.3";
 export const requiredServices = ['registerShortcutAction', 'refreshButtonLayout', 'toastInfo'];
 const key = Symbol.for('st.chat-jumper.buttons.v1');
 const eventName = 'st:chat-jumper:buttons-changed';

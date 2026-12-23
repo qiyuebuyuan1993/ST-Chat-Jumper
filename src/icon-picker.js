@@ -1,7 +1,7 @@
-import { T as __xT } from "./textTable.js?v=4.3.2";
-import { listIconChoices, getUserIcons, iconLabel, svgTextToIcon } from "./icon-library.js?v=4.3.2";
-import { newIconId, ICON_LIBRARY_LIMIT } from "./icon-store.js?v=4.3.2";
-import { createSectorIcon } from "./radial-view.js?v=4.3.2";
+import { T as __xT } from "./textTable.js?v=4.3.3";
+import { listIconChoices, getUserIcons, iconLabel, svgTextToIcon } from "./icon-library.js?v=4.3.3";
+import { newIconId, ICON_LIBRARY_LIMIT } from "./icon-store.js?v=4.3.3";
+import { createSectorIcon } from "./radial-view.js?v=4.3.3";
 const el = (tag, className, text) => { const node = document.createElement(tag); if (className)
     node.className = className; if (text != null)
     node.textContent = text; return node; };

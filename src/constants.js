@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=4.3.2";
+import { T as __xT } from "./textTable.js?v=4.3.3";
 export const PLUGIN_NS = 'stcj';
 export const ROOT_ID = 'stcj-root';
 export const STORAGE_KEY = 'st_chat_jumper_settings_v1';

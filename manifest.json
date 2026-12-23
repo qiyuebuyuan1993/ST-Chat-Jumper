@@ -1,7 +1,7 @@
 {
     "name": "ST Chat Jumper",
     "display_name": "快捷楼层跳转 · 联动版 ST Chat Jumper",
-    "version": "4.3.2",
+    "version": "4.3.3",
     "author": "Qianzhuo / qiyuebuyuan1993",
     "description": "悬浮跳转条：楼层跳转、楼层头/尾对齐、快捷楼层编辑、快速翻页（左/右）、楼层收藏、快捷删除、当前楼层序号、楼层大纲。支持在扩展设置中自定义按钮显隐与排序。",
     "js": "index.js",
@@ -9,5 +9,5 @@
     "loading_order": 50,
     "homePage": "https://github.com/qiyuebuyuan1993/ST-Chat-Jumper",
     "auto_update": false,
-    "update_note": "4.3.2 · 悬浮条和轮盘恢复直接右翻。1/2 翻到 2/2，2/2 再点一次直接让酒馆重抽，无需确认，可能消耗模型额度。\n4.3.1 · 新增柏宝绘、推敲面板入口和可选的「末页重抽（需确认）」。"
+    "update_note": "4.3.3 · 末页右翻优先点击酒馆原生右箭头。一次操作只尝试一次重抽，已有分支切换保持不变。\n4.3.2 · 恢复末页直接右翻重抽，无需确认。"
 }
