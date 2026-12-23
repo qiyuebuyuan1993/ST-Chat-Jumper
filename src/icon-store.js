@@ -1,6 +1,6 @@
-import { T as __xT } from "./textTable.js?v=4.3.3";
-import { normalizeUserIcon, sanitizeIconPath, setUserIcons, getUserIcons } from "./icon-library.js?v=4.3.3";
-import { USER_FILE_URL, readUserJson, writeUserJson } from "./user-file.js?v=4.3.3";
+import { T as __xT } from "./textTable.js?v=4.4.0";
+import { normalizeUserIcon, sanitizeIconPath, setUserIcons, getUserIcons } from "./icon-library.js?v=4.4.0";
+import { USER_FILE_URL, readUserJson, writeUserJson } from "./user-file.js?v=4.4.0";
 export const ICON_FILE = 'stcj-icon-library.json';
 export const ICON_FILE_URL = USER_FILE_URL(ICON_FILE);
 export const ICON_LIBRARY_LIMIT = 200;

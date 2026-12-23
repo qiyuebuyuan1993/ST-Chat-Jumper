@@ -1,6 +1,7 @@
-import { T as __xT } from "./textTable.js?v=4.3.3";
-import { ICONS } from "./constants.js?v=4.3.3";
-export const requiredServices = ['registerShortcutAction', 'refreshButtonLayout', 'toastInfo'];
+import { T as __xT } from "./textTable.js?v=4.4.0";
+import { createButtonLibrary } from "./button-library.js?v=4.4.0";
+import { ICONS } from "./constants.js?v=4.4.0";
+export const requiredServices = ['getHostContext', 'getToolbarCount', 'getButtonSettings', 'saveButtonSettings', 'registerShortcutAction', 'refreshButtonLayout', 'toastInfo'];
 const key = Symbol.for('st.chat-jumper.buttons.v1');
 const eventName = 'st:chat-jumper:buttons-changed';
 export const isPanelId = id => typeof id === 'string' && /^ext-[a-z][a-z0-9_-]{0,47}$/.test(id);
@@ -22,8 +23,8 @@ export function createFeature({ dependencies }) {
                 dependencies.refreshButtonLayout();
         });
     }
-    function register({ id, label, icon = 'layers', open } = {}) {
-        if (!api || !isPanelId(id) || panels.size >= 32 || typeof open !== 'function' ||
+    function register({ id, label, icon = 'layers', open } = {}, internal = false) {
+        if (!api || !isPanelId(id) || (!internal && id.startsWith('ext-local-')) || panels.size >= 58 || typeof open !== 'function' ||
             typeof label !== 'string' || !label.trim() || label.length > 40 ||
             typeof icon !== 'string' || !Object.hasOwn(ICONS, icon) || typeof ICONS[icon] !== 'string') {
             throw new TypeError('Invalid STCJ panel button');
@@ -62,10 +63,11 @@ export function createFeature({ dependencies }) {
         }
         return false;
     }
+    let library;
     function mountPanelButtons() {
         if (window[key])
             return () => { };
-        api = Object.freeze({ version: 1, register, list: listPanelButtons, get: id => panels.get(id)?.panel });
+        api = Object.freeze({ version: 1, register: def => register(def), list: listPanelButtons, get: id => panels.get(id)?.panel });
         register({ id: 'ext-baibai', label: __xT("Kqc6E7R1"), icon: 'palette', open() {
                 const target = findEntry('bbi-menu-item') || findEntry('bbi-topbar-button')?.querySelector('.drawer-toggle');
                 if (!target)
@@ -78,9 +80,16 @@ export function createFeature({ dependencies }) {
                     return false;
                 target.click();
             } });
+        library = createButtonLibrary({
+            getHostContext: dependencies.getHostContext, getToolbarCount: dependencies.getToolbarCount,
+            getButtonSettings: dependencies.getButtonSettings, saveButtonSettings: dependencies.saveButtonSettings,
+            refreshButtonLayout: dependencies.refreshButtonLayout, toastInfo: dependencies.toastInfo,
+        }, def => register(def, true), listPanelButtons);
+        library.mount();
         window[key] = api;
         window.dispatchEvent(new Event(eventName));
         return () => {
+            library.dispose();
             for (const entry of panels.values())
                 entry.detach();
             panels.clear();
@@ -90,5 +99,5 @@ export function createFeature({ dependencies }) {
             window.dispatchEvent(new Event(eventName));
         };
     }
-    return { mountPanelButtons, listPanelButtons, openPanelButton };
+    return { showButtonLibrary: (...args) => library?.show(...args), mountPanelButtons, listPanelButtons, openPanelButton };
 }

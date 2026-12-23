@@ -1,14 +1,14 @@
-import { T as __xT } from "./textTable.js?v=4.3.3";
-import { PRIMARY_COUNTS, selectedChild, archivedChildren, ownChild, addChild, removeChild, clearCell, swapCells, resizePrimary, swapSlots, affectedByShrink } from "./radial-editor.js?v=4.3.3";
-import { bindCanvasSwap } from "./radial-canvas-edit.js?v=4.3.3";
-import { resolveWheelAppearance, createSectorIcon } from "./radial-view.js?v=4.3.3";
-import { defaultRadialAppearance, normalizeRadialAppearance, normalizeRadialConfig, RADIAL_CONFIG_VERSION, RADIAL_THEMES } from "./radial-config.js?v=4.3.3";
-import { MAX_TOOLBARS } from "./constants.js?v=4.3.3";
-import { toolbarTarget, ACTION_TYPES, actionTypeOf, actionTypeLabel } from "./action-catalog.js?v=4.3.3";
-import { getUserIcons, iconLabel, normalizeUserIcon } from "./icon-library.js?v=4.3.3";
-import { iconUsage, migrateInlinePaths, newIconId, stripIconFromLibrary } from "./icon-store.js?v=4.3.3";
-import { SCHEME_LIMIT, newSchemeId, readSchemeImport, mergeSchemeLibrary, schemeExport } from "./scheme-store.js?v=4.3.3";
-import { openIconPicker } from "./icon-picker.js?v=4.3.3";
+import { T as __xT } from "./textTable.js?v=4.4.0";
+import { PRIMARY_COUNTS, selectedChild, archivedChildren, ownChild, addChild, removeChild, clearCell, swapCells, resizePrimary, swapSlots, affectedByShrink } from "./radial-editor.js?v=4.4.0";
+import { bindCanvasSwap } from "./radial-canvas-edit.js?v=4.4.0";
+import { resolveWheelAppearance, createSectorIcon } from "./radial-view.js?v=4.4.0";
+import { defaultRadialAppearance, normalizeRadialAppearance, normalizeRadialConfig, RADIAL_CONFIG_VERSION, RADIAL_THEMES } from "./radial-config.js?v=4.4.0";
+import { MAX_TOOLBARS } from "./constants.js?v=4.4.0";
+import { toolbarTarget, ACTION_TYPES, actionTypeOf, actionTypeLabel } from "./action-catalog.js?v=4.4.0";
+import { getUserIcons, iconLabel, normalizeUserIcon } from "./icon-library.js?v=4.4.0";
+import { iconUsage, migrateInlinePaths, newIconId, stripIconFromLibrary } from "./icon-store.js?v=4.4.0";
+import { SCHEME_LIMIT, newSchemeId, readSchemeImport, mergeSchemeLibrary, schemeExport } from "./scheme-store.js?v=4.4.0";
+import { openIconPicker } from "./icon-picker.js?v=4.4.0";
 export const requiredServices = ['getRadialConfig', 'saveRadialConfig', 'listShortcutActions', 'isShortcutActionAvailable', 'cancelRadial', 'createRadialView', 'loadFavoritesPreviewMode', 'saveFavoritesPreviewMode', 'loadIconLibrary', 'saveIconLibrary', 'onIconLibraryChange', 'iconLibraryStatus', 'loadSchemeLibrary', 'saveSchemeLibrary', 'getSchemeLibrary', 'onSchemeLibraryChange', 'schemeLibraryStatus'];
 const copy = value => JSON.parse(JSON.stringify(value));
 const element = (tag, className, text) => { const node = document.createElement(tag); if (className)
@@ -1040,11 +1040,11 @@ export function createFeature({ dependencies }) {
         }
         const about = page('about', __xT("iA2wtrgA6hUNXODDkML"), __xT("mWKnXjV_BUq3Qm_R36O3wcVKksYqaPsFoOga_d8HrEhFhVBYXM715FBw56k-Nb4RKefzEzmaJco5FG9yWBcXk3ACPlNuITnHYisveI1-m5L1eB4tmzqCUG6OC2vecWpSKMyy1KGDPU1dqw"));
         function buildAbout() {
-            const notes = card(about, __xT("F2m2DHlb715YR63G"), __xT("2y3VPFHQ095uyhjDJL9nY973NKRDWnjOYvQcn-PkyT3miikS_rlPOJxZxW3m3D6_FDYH7QtoTGqHKtb4wd7wlcVdHjNBi0pCks1t9XHEDLpo3Iq9OF0W8Zfk1nzOVw"));
-            notes.append(element('p', '', __xT("58DG-nrffnwsIR3CFJUU8k5BJliUNFDHmHkAwRAi1kgKX3hQdc5nyQZO-pwNFNIr")));
+            const notes = card(about, __xT("F2m2DHlb715YR63G"), __xT("ykdCkd_0HI7u7exy1HFHeyTFgKgcQ4KJxC-_HnsV8mWUmP90nV5n6mGw4xI7pHrP8AfYwjnGSfA2kEW7g9U9hF5-o8MRV4GpJpyU8VMrRYMUiVawanpNWV-2x6jkRLK9yKfyyfMkqaW4lJH6EYK_0kSMK0JaDoIc98ATSWHPKWK5i-hfWSD5vrUAmc7N2q5QqXJVYlvXrjEjo3qSeKZzLV4BMMs"));
+            notes.append(element('p', '', __xT("2y3VPFHQ095uyhjDJL9nY973NKRDWnjOYvQcn-PkyT3miikS_rlPOJxZxW3m3D6_FDYH7QtoTGqHKtb4wd7wlcVdHjNBi0pCks1t9XHEDLpo3Iq9OF0W8Zfk1nzOVw")));
             const credits = card(about, __xT("P49btvh3IrksqDaiZo7u3BDU"), __xT("57P3KATVXAKMURnEc5JCauulMZVo8gb6ETeSe2EINKFjzfJEvFzPJATQaFCkBH5ZDkXjAiVdyW1xcHGpaVnZLQ5Ba1OtcHjF_0NV-W2eeIeLuNnlOuMB_trd0-WIH6nfqHT"));
             credits.append(element('p', '', __xT("nQ2jfA_ERSo9r-O5VOWulnveGYDDctIAz_uI-VBwpL4Oi1ehRErt1zeRjZSjsaNRBjhzZjSiHTd2Z7RK86n7k3WUtnAsqE7kwNYWq0Ki5xmfo33AApBawQ2WFnwtv2t1cfCyb2w7XMNx6hsKoFWHV-5sziWplp0tGWcx7qJr4hUQQSSsVlLLnnPMXIqw3e6YdaAREs98lu0C3o5-qRIfirsEakGhXRk4WE_dqJ-ebtwCPxRVjFFxQ9ZfVpFLGKZX6AB1EpvIuAodeOKS1iR883H24Wd6VnmiEmNmaMAdz61Ag-XqoHrU7C4cMNvGIjprZtdBZoDZBn-EO25LwP7w_gUuYbBxwlREqcMGs_g1vWUzgngdzyqHa2qI_ARhpmXMtE4-0BG_MaW8ZZ-mLY4Fa29BhbGCKeJ0fU5YRgLrFYyNMH44le79MEhDF6U")));
-            for (const [name, href] of [[__xT("eYuPxPv0511Z4jBeWKDZHp24ImuAc9uZ"), 'https://github.com/SoftBlack42/StarPie'], [__xT("TzlPt3pGC-yRgepbghr6hRPYEtUCfw"), 'https://github.com/qianzhuowo/ST-Chat-Jumper'], [__xT("l5ioEpdknpb5-G3oQdcQqTgi"), 'https://github.com/qiyuebuyuan1993/ST-Chat-Jumper/releases/tag/v4.3.3']]) {
+            for (const [name, href] of [[__xT("eYuPxPv0511Z4jBeWKDZHp24ImuAc9uZ"), 'https://github.com/SoftBlack42/StarPie'], [__xT("TzlPt3pGC-yRgepbghr6hRPYEtUCfw"), 'https://github.com/qianzhuowo/ST-Chat-Jumper'], [__xT("l5ioEpdknpb5-G3oQdcQqTgi"), 'https://github.com/qiyuebuyuan1993/ST-Chat-Jumper/releases/tag/v4.4.0']]) {
                 const link = element('a', '', name);
                 link.href = href;
                 link.target = '_blank';
@@ -1130,6 +1130,27 @@ export function createFeature({ dependencies }) {
                 loadLibraries();
         }
         detachObserver = () => { mounted = false; pausePreviews(); offIcons?.(); offSchemes(); };
+        activate.panelSlots = () => {
+            const slots = [], stamp = revision;
+            function slot(item, i, j = -1) {
+                const title = __xT("6sFHDw") + (i + 1) + __xT("DrXOtw") + (j < 0 ? "" : __xT("cf-ACNzLnquke-9_") + (j + 1)) + __xT("EQTl2SLn") + (item.label || __xT("XEcUc9_x"));
+                slots.push({ title, used: !!(item.action || item.submenu || item.iconId || item.iconPath || (item.label && item.label !== __xT("XEcUc9_x"))), put(panel) {
+                        if (!mounted || stamp !== revision)
+                            return false;
+                        change(__xT("X3jJ_t-Ks8HZrvHC"), () => {
+                            const cell = j < 0 ? mainMenu().items[i] : ownChild(config, i).items[j];
+                            clearCell(cell);
+                            Object.assign(cell, { label: panel.label, showIcon: true, showLabel: true, action: { type: "plugin", id: panel.id } });
+                        });
+                        return revision !== stamp;
+                    } });
+            }
+            mainMenu().items.forEach((item, i) => {
+                slot(item, i);
+                selectedChild(config, i)?.items.forEach((child, j) => slot(child, i, j));
+            });
+            return slots;
+        };
         return activate;
     }
     return { mountRadialSettings, destroyRadialSettings };

@@ -1,6 +1,6 @@
-import { T as __xT } from "./textTable.js?v=4.3.3";
-import { isPanelId } from "./panel-buttons.js?v=4.3.3";
-import * as constants from "./constants.js?v=4.3.3";
+import { T as __xT } from "./textTable.js?v=4.4.0";
+import { isPanelId } from "./panel-buttons.js?v=4.4.0";
+import * as constants from "./constants.js?v=4.4.0";
 export const requiredServices = [
     "listPanelButtons",
     "clamp",

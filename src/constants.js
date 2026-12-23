@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=4.3.3";
+import { T as __xT } from "./textTable.js?v=4.4.0";
 export const PLUGIN_NS = 'stcj';
 export const ROOT_ID = 'stcj-root';
 export const STORAGE_KEY = 'st_chat_jumper_settings_v1';
@@ -85,6 +85,7 @@ export const FAVORITES_PREVIEW_MODE_ORDER = [
     FAVORITES_PREVIEW_MODES.STAR_MAIN,
 ];
 export const ICONS = {
+    picture: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="m4 17 4-4 3 3 5-6 5 6"/></svg>',
     palette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c2.8 0 3-1.9 2-3.3-1.2-1.9.1-3.7 2.4-3.7H18c5.8 0 3.4-11-6-11Z"/><circle cx="7" cy="12" r=".8"/><circle cx="10" cy="8" r=".8"/><circle cx="15" cy="8" r=".8"/></svg>',
     nib: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m3 21 3-12 8-3 4 4-3 8-12 3Zm11-15 3-3 4 4-3 3M3 21l7-7"/><circle cx="11" cy="13" r="1.5"/></svg>',
     radial: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6m0 6v6M4.2 7.5l5.2 3m5.2 3 5.2 3m0-9-5.2 3m-5.2 3-5.2 3"/></svg>',
