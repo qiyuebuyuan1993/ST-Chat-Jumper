@@ -1,0 +1,13 @@
+{
+    "name": "ST Chat Jumper",
+    "display_name": "快捷楼层跳转 · 联动版 ST Chat Jumper",
+    "version": "4.3.1",
+    "author": "Qianzhuo / qiyuebuyuan1993",
+    "description": "悬浮跳转条：楼层跳转、楼层头/尾对齐、快捷楼层编辑、快速翻页（左/右）、楼层收藏、快捷删除、当前楼层序号、楼层大纲。支持在扩展设置中自定义按钮显隐与排序。",
+    "js": "index.js",
+    "css": "style.css",
+    "loading_order": 50,
+    "homePage": "https://github.com/qiyuebuyuan1993/ST-Chat-Jumper",
+    "auto_update": false,
+    "update_note": "4.3.1 · 悬浮条和轮盘可添加柏宝绘、推敲。右翻只切换已有分支，到末页停止。要生成新回复，请单独添加「末页重抽（需确认）」。\n4.3.0 · 支持多条悬浮条、实样编辑、轮盘作用对象和手机选区操作。"
+}

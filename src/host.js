@@ -1,0 +1,239 @@
+import { T as __xT } from "./textTable.js?v=4.3.1";
+import * as constants from "./constants.js?v=4.3.1";
+export const requiredServices = [
+    "log",
+    "toastInfo",
+    "toastError"
+];
+export function createFeature({ state, dependencies, hostImports }) {
+    function getHostContext() {
+        try {
+            return window.SillyTavern?.getContext?.() || null;
+        }
+        catch {
+            return null;
+        }
+    }
+    async function showHostDialog(type, text, initialValue = '') {
+        const ctx = getHostContext();
+        try {
+            if (typeof ctx?.callGenericPopup === 'function' && ctx?.POPUP_TYPE?.[type] != null) {
+                const content = document.createElement('div');
+                content.style.whiteSpace = 'pre-wrap';
+                content.textContent = text;
+                const result = await ctx.callGenericPopup(content, ctx.POPUP_TYPE[type], initialValue);
+                return type === 'INPUT'
+                    ? (typeof result === 'string' ? result : null)
+                    : (result === true || result === (ctx.POPUP_RESULT?.AFFIRMATIVE ?? 1));
+            }
+            if (window.__TAURITAVERN__)
+                throw new Error(__xT("0ekIhCTjTEMkNtr8tVMdM4WR1R56AV9FNkmGVU"));
+            return type === 'INPUT' ? window.prompt(text, initialValue) : window.confirm(text);
+        }
+        catch (error) {
+            dependencies.log(__xT("1HZeQO8Gwhc5AAVD"), error);
+            dependencies.toastError(__xT("dx61nG7dPHLeBl_5tHFGJLPeJ5f1a6kbhA1xRvkeE8D"));
+            return type === 'INPUT' ? null : false;
+        }
+    }
+    function isHostManagedChatView() {
+        return window.__TAURITAVERN__?.api?.chatSurface?.isManagedOwnershipRequired?.() === true;
+    }
+    function getHostEventTypes(ctx = getHostContext()) {
+        return { ...(ctx?.event_types || {}), ...(ctx?.eventTypes || {}) };
+    }
+    function getCurrentChatId(ctx = getHostContext()) {
+        try {
+            const id = ctx?.getCurrentChatId?.() ?? ctx?.chatId ?? ctx?.chat_id ?? ctx?.activeChatId ?? ctx?.active_chat_id;
+            return id == null ? null : String(id);
+        }
+        catch {
+            return null;
+        }
+    }
+    function getChatContainer() { return document.getElementById('chat'); }
+    function isScrollableElement(el, requireOverflowContent = true) {
+        if (!el)
+            return false;
+        try {
+            const style = getComputedStyle(el);
+            const canScroll = /(auto|scroll|overlay)/.test(style.overflowY);
+            return canScroll && (!requireOverflowContent || el.scrollHeight > el.clientHeight + 1);
+        }
+        catch {
+            return false;
+        }
+    }
+    function writeHostStyle(el, property, value) {
+        if (!el?.style)
+            return;
+        let properties = state.host.hostStyleWrites.get(el);
+        if (!properties)
+            state.host.hostStyleWrites.set(el, properties = new Map());
+        if (!properties.has(property))
+            properties.set(property, el.style.getPropertyValue(property));
+        el.style.setProperty(property, value);
+    }
+    function restoreHostStyles() {
+        state.host.hostStyleWrites.forEach((properties, el) => properties.forEach((value, property) => value ? el.style.setProperty(property, value) : el.style.removeProperty(property)));
+        state.host.hostStyleWrites.clear();
+    }
+    function getChatScrollElement() {
+        const chat = getChatContainer();
+        if (!chat)
+            return null;
+        let scrollEl = isScrollableElement(chat, true) ? chat : null;
+        if (!scrollEl) {
+            for (let node = chat.parentElement; node && node !== document.body; node = node.parentElement) {
+                if (isScrollableElement(node, true)) {
+                    scrollEl = node;
+                    break;
+                }
+            }
+        }
+        scrollEl ||= isScrollableElement(chat, false) ? chat : null;
+        scrollEl ||= chat;
+        writeHostStyle(scrollEl, 'overscroll-behavior', 'contain');
+        return scrollEl;
+    }
+    function getMessageElement(mesId) { return getChatContainer()?.querySelector?.(`.mes[mesid="${mesId}"]`) || null; }
+    function waitForDom({ root = getChatContainer(), find, timeoutMs = 2000, events = [] }) {
+        const found = find?.();
+        if (found)
+            return Promise.resolve(found);
+        return new Promise((resolve) => {
+            let settled = false, observer = null, timer = null;
+            const ctx = getHostContext();
+            const finish = (value) => {
+                if (settled)
+                    return;
+                settled = true;
+                clearTimeout(timer);
+                observer?.disconnect();
+                events.forEach((event) => ctx?.eventSource?.removeListener?.(event, check));
+                resolve(value || null);
+            };
+            const check = () => { const value = find?.(); if (value)
+                finish(value); };
+            if (root && window.MutationObserver) {
+                observer = new MutationObserver(check);
+                observer.observe(root, { childList: true, subtree: true });
+            }
+            events.filter(Boolean).forEach((event) => ctx?.eventSource?.on?.(event, check));
+            timer = setTimeout(() => finish(find?.()), timeoutMs);
+        });
+    }
+    let flipping = false;
+    async function swipeLatest(direction, reroll = false) {
+        if (flipping)
+            return false;
+        const ctx = getHostContext();
+        const message = ctx?.chat?.at(-1);
+        const right = direction === hostImports.SWIPE_DIRECTION.RIGHT;
+        const count = Array.isArray(message?.swipes) ? message.swipes.length : 0;
+        const current = message?.swipe_id;
+        const identity = getCurrentChatId(ctx);
+        const originalText = reroll ? message?.mes : undefined;
+        if (!message || typeof ctx.swipe?.to !== 'function' || (!right && direction !== hostImports.SWIPE_DIRECTION.LEFT))
+            return false;
+        const busy = c => {
+            const generating = typeof c.isGenerating === 'function' ? c.isGenerating() : c.isGenerating;
+            const swipe = typeof c.swipe?.state === 'function' ? c.swipe.state() : c.swipe?.state;
+            return hostImports.isGenerating?.() === true || generating === true || (swipe ?? 'none') !== 'none';
+        };
+        if (busy(ctx)) {
+            dependencies.toastInfo(__xT("TkwXUUDEsQJatblWPA3TKeMO7OHocmRn"));
+            return false;
+        }
+        if (reroll) {
+            if (!right || message.is_user || message.is_system ||
+                (count ? current !== count - 1 : current != null && current !== 0)) {
+                dependencies.toastInfo(__xT("YlVmn0jKYgTz1-OVdgqRmnZ2nOUTfqpYp2wq6Xm-3eNq3USpGaE"));
+                return false;
+            }
+        }
+        else if (!Number.isInteger(current) || current < 0 || current >= count || count < 2 ||
+            (right && current + 1 >= count)) {
+            dependencies.toastInfo(right ? __xT("F3wBs9h0JIHu-NJqEvZ9Q7ZqetMvUNO4dKML-gRoFHres5S5raBQye3oCrOEzIIr") : __xT("kFBgazKxCFJbcvrVY8T"));
+            return false;
+        }
+        flipping = true;
+        try {
+            if (reroll && !await showHostDialog('CONFIRM', __xT("pJ_wF5iE6iMOTMcXUD5LW2ijcduo4BD5t90V3iyU7S2vNpG_fmFgAIbC5pi7BQObkjqGo53LkIU")))
+                return false;
+            const live = getHostContext();
+            if (state.lifecycle.instanceDestroyed || live?.chat?.at(-1) !== message || getCurrentChatId(live) !== identity ||
+                (reroll && (message.mes !== originalText || message.is_user || message.is_system)) ||
+                message.swipe_id !== current || (message.swipes?.length ?? 0) !== count || busy(live))
+                return false;
+            const options = reroll ? {} : { forceSwipeId: right ? current + 1 : (current + count - 1) % count };
+            await live.swipe.to(null, direction, options);
+            return true;
+        }
+        finally {
+            flipping = false;
+        }
+    }
+    async function openEditor(mesId) {
+        try {
+            await hostImports.messageEdit(mesId);
+            return true;
+        }
+        catch (e) {
+            dependencies.log(__xT("4H4m8qAYEtCadYhhv0n53Y2QD9hKAYJFe1i44w"), e);
+            return false;
+        }
+    }
+    function commitEditor(mesEl) {
+        const done = mesEl?.querySelector?.(constants.QUICK_EDIT.DONE_BUTTON_SELECTOR);
+        if (done && typeof done.click === 'function') {
+            done.click();
+            return true;
+        }
+        return false;
+    }
+    function suppressHostJumpFlash(duration = 2200) {
+        const chat = getChatContainer();
+        if (!chat)
+            return;
+        chat.classList.add('stcj-suppress-host-flash');
+        if (state.host.hostFlashSuppressTimer)
+            clearTimeout(state.host.hostFlashSuppressTimer);
+        state.host.hostFlashSuppressTimer = setTimeout(() => {
+            chat.classList.remove('stcj-suppress-host-flash');
+            chat.querySelectorAll('.mes.flash.animated').forEach((el) => {
+                el.classList.remove('flash', 'animated');
+                el.style.removeProperty('--animation-duration');
+            });
+            state.host.hostFlashSuppressTimer = null;
+        }, duration);
+    }
+    async function executeChatJump(mesId) {
+        const ctx = getHostContext();
+        if (!Number.isSafeInteger(mesId) || mesId < 0)
+            return false;
+        suppressHostJumpFlash();
+        try {
+            if (typeof ctx?.executeSlashCommandsWithOptions === 'function') {
+                await ctx.executeSlashCommandsWithOptions(`/chat-jump ${mesId}`, { handleParserErrors: false });
+                return true;
+            }
+        }
+        catch (e) {
+            dependencies.log(__xT("-cTjdwyfXp-9IpWC9SUe8kSEsEmdE9MahW-ywhij_HE1lDHKYFGLceEbTyfWNIrW"), e);
+        }
+        try {
+            const cmd = ctx?.SlashCommandParser?.commands?.['chat-jump'] || window.SillyTavern?.SlashCommandParser?.commands?.['chat-jump'];
+            if (cmd?.callback) {
+                await cmd.callback({}, String(mesId));
+                return true;
+            }
+        }
+        catch (e) {
+            dependencies.log(__xT("3H4eRDyfXp-9IpWC9SUe8kSEsEmdE9MahW-5sEs_t8vJQM0sf4CF2u-6YJbUJKmb"), e);
+        }
+        return false;
+    }
+    function invalidateChatIndex() { state.host.currentChatIndex = null; state.host.currentChatIndexKey = null; }
+    return { getHostContext, showHostDialog, isHostManagedChatView, getHostEventTypes, getCurrentChatId, getChatContainer, isScrollableElement, writeHostStyle, restoreHostStyles, getChatScrollElement, getMessageElement, waitForDom, swipeLatest, openEditor, commitEditor, suppressHostJumpFlash, executeChatJump, invalidateChatIndex };
+}

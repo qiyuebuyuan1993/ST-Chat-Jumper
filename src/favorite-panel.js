@@ -1,0 +1,548 @@
+import { T as __xT } from "./textTable.js?v=4.3.1";
+import * as constants from "./constants.js?v=4.3.1";
+export const requiredServices = [
+    "buildFavoriteSwipeBadgeHtml",
+    "clamp",
+    "deleteFavoriteByIdWithConfirm",
+    "editFavoriteNoteById",
+    "ensureFavoriteResolved",
+    "escapeHtml",
+    "formatFloorLabel",
+    "getFavoriteItemById",
+    "getFavoriteResolvedSnapshot",
+    "getFavoriteResolvedSwipeIndex",
+    "getFavoriteStatusDescription",
+    "getFavoriteStatusLabel",
+    "getRecentFavoriteItems",
+    "jumpToFavoriteItemFromRecentList",
+    "normalizeRootScale",
+    "openFavoritesManager",
+    "resolveFavoriteTarget",
+    "saveSettings",
+    "setFavPanelOpen",
+    "setIcon",
+    "setPinMode",
+    "updateFavPanelToggleButton"
+];
+export function createFeature({ state, dependencies }) {
+    function removeFavoriteQuickMenuOverlay() {
+        document.getElementById(constants.FAVORITE_QUICK_MENU_OVERLAY_ID)?.remove();
+    }
+    function positionFavoriteQuickMenuOverlay(menu, trigger) {
+        if (!menu || !trigger)
+            return;
+        const margin = 8;
+        const gap = 6;
+        const triggerRect = trigger.getBoundingClientRect();
+        const menuRect = menu.getBoundingClientRect();
+        const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+        const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+        const canOpenRight = triggerRect.left + menuRect.width <= viewportWidth - margin;
+        const canOpenLeft = triggerRect.right - menuRect.width >= margin;
+        const canOpenDown = triggerRect.bottom + gap + menuRect.height <= viewportHeight - margin;
+        const canOpenUp = triggerRect.top - gap - menuRect.height >= margin;
+        let horizontal = 'left';
+        if (!canOpenLeft && canOpenRight) {
+            horizontal = 'right';
+        }
+        else if (!canOpenLeft && !canOpenRight) {
+            const spaceLeft = Math.max(0, triggerRect.right - margin);
+            const spaceRight = Math.max(0, viewportWidth - margin - triggerRect.left);
+            horizontal = spaceRight > spaceLeft ? 'right' : 'left';
+        }
+        let vertical = 'down';
+        if (!canOpenDown && canOpenUp) {
+            vertical = 'up';
+        }
+        else if (!canOpenDown && !canOpenUp) {
+            const spaceUp = Math.max(0, triggerRect.top - margin);
+            const spaceDown = Math.max(0, viewportHeight - margin - triggerRect.bottom);
+            vertical = spaceUp > spaceDown ? 'up' : 'down';
+        }
+        let left = horizontal === 'right'
+            ? triggerRect.left
+            : (triggerRect.right - menuRect.width);
+        let top = vertical === 'up'
+            ? (triggerRect.top - menuRect.height - gap)
+            : (triggerRect.bottom + gap);
+        if (left + menuRect.width > viewportWidth - margin) {
+            left = viewportWidth - margin - menuRect.width;
+        }
+        if (left < margin)
+            left = margin;
+        if (top + menuRect.height > viewportHeight - margin)
+            top = viewportHeight - margin - menuRect.height;
+        if (top < margin)
+            top = margin;
+        menu.dataset.horizontal = horizontal;
+        menu.dataset.vertical = vertical;
+        menu.style.left = `${Math.round(left)}px`;
+        menu.style.top = `${Math.round(top)}px`;
+        menu.style.visibility = 'visible';
+    }
+    function renderFavoriteQuickMenuOverlay() {
+        removeFavoriteQuickMenuOverlay();
+        if (!state.favorites.favoriteQuickMenuId)
+            return;
+        const trigger = document.querySelector(`#${constants.ROOT_ID} [data-favorite-menu-trigger="${String(state.favorites.favoriteQuickMenuId)}"]`);
+        if (!trigger)
+            return;
+        const item = dependencies.getFavoriteItemById(state.favorites.favoriteQuickMenuId);
+        if (!item)
+            return;
+        const overlay = document.createElement('div');
+        overlay.id = constants.FAVORITE_QUICK_MENU_OVERLAY_ID;
+        overlay.className = 'stcj-fav-menu stcj-fav-menu-floating';
+        overlay.classList.toggle('stcj-theme-light', !!document.getElementById(constants.ROOT_ID)?.classList.contains('stcj-theme-light'));
+        overlay.style.visibility = 'hidden';
+        overlay.innerHTML = `
+      <button type="button" class="stcj-fav-menu-item" data-favorite-menu-action="note" data-favorite-id="${item.id}">${constants.ICONS.note}${__xT("RGZrY1irh1Kxnc7vetD9hjKYXbftXzZjnzvoAAcbve2UOh_8RIU6mPJhTFwEqX3JUd6DwQ1p0zPY5wIUAlVe38NIl9qx-5wC_YKTUF9S2-oh9zthCLVBHtX1N7kZvOnCAtBE-UfcBHRgrZaP21mLoqO46ozRdHT-E-vXQhGEl10TGWYjNfWjAeJbs9-DXaCFKGPgVjNWi_s2pHXkCMgYo2UZsABdyvVBtHrMaAKZ82eO8eo05HD1DXCiBbeYhMcdBWLDCrbFQ9CNPS6rj_ibhLwz_OFkXOVV4zZUQ0xyJnshpcS-e9s-hlpfmAzyLlhIfvaZ0GkaGk4IwBkuNy0r2_XPnylsPnezWfJmdlpINAQOfEdbf7KFla")}${item.id}">${constants.ICONS.trash}${__xT("AnSDmtsk4H7nI75AiJNLN89fY0s4S2KwiCNXjF_CvgkWKGqbURSqUG16Y_hAnK52D8sIy3ml8B-mjU")}`;
+        overlay.addEventListener('pointerup', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const menuAction = e.target?.closest?.('[data-favorite-menu-action]');
+            if (!menuAction)
+                return;
+            const favoriteId = menuAction.getAttribute('data-favorite-id');
+            if (!favoriteId)
+                return;
+            const action = menuAction.getAttribute('data-favorite-menu-action');
+            closeFavoriteQuickMenu();
+            if (action === 'note') {
+                await dependencies.editFavoriteNoteById(favoriteId);
+            }
+            else if (action === 'delete') {
+                await dependencies.deleteFavoriteByIdWithConfirm(favoriteId);
+            }
+        });
+        document.body.appendChild(overlay);
+        positionFavoriteQuickMenuOverlay(overlay, trigger);
+    }
+    function closeFavoriteQuickMenu() {
+        removeFavoriteQuickMenuOverlay();
+        if (!state.favorites.favoriteQuickMenuId)
+            return;
+        state.favorites.favoriteQuickMenuId = null;
+        const root = document.getElementById(constants.ROOT_ID);
+        if (root)
+            updateFavoritesUI(root);
+    }
+    function openFavoriteQuickMenu(favoriteId) {
+        state.favorites.favoriteQuickMenuId = state.favorites.favoriteQuickMenuId === favoriteId ? null : favoriteId;
+        const root = document.getElementById(constants.ROOT_ID);
+        if (root)
+            updateFavoritesUI(root);
+        if (state.favorites.favoriteQuickMenuId)
+            renderFavoriteQuickMenuOverlay();
+    }
+    function getFavoritePanelElement(root = document.getElementById(constants.ROOT_ID)) {
+        return root?.querySelector?.('.stcj-fav-panel') || null;
+    }
+    function getRootViewportScale() {
+        return dependencies.normalizeRootScale(state.layout.settings.scale);
+    }
+    function getFavoritePanelViewportMetrics(panel) {
+        const rect = panel?.getBoundingClientRect?.();
+        const width = Math.max(0, rect?.width || panel?.offsetWidth || 0);
+        const height = Math.max(0, rect?.height || panel?.offsetHeight || 0);
+        const margin = 8;
+        return {
+            width,
+            height,
+            margin,
+            maxLeft: Math.max(0, window.innerWidth - width - margin * 2),
+            maxTop: Math.max(0, window.innerHeight - height - margin * 2),
+        };
+    }
+    function getFavoritePanelCssSizeLimits(root) {
+        const scale = getRootViewportScale();
+        const maxWByViewport = Math.max(constants.FAV_PANEL_MIN_W, (window.innerWidth - 16) / scale);
+        const maxHByViewport = Math.max(constants.FAV_PANEL_MIN_H, (window.innerHeight - 16) / scale);
+        return {
+            minW: constants.FAV_PANEL_MIN_W,
+            minH: constants.FAV_PANEL_MIN_H,
+            maxW: Math.min(constants.FAV_PANEL_MAX_W, maxWByViewport),
+            maxH: Math.min(constants.FAV_PANEL_MAX_H, maxHByViewport),
+            scale,
+        };
+    }
+    function applyFavoritePanelViewportPosition(root, panel, viewportLeft, viewportTop, persist = false) {
+        if (!root || !panel)
+            return;
+        const { width, height, margin, maxLeft, maxTop } = getFavoritePanelViewportMetrics(panel);
+        if (!width || !height)
+            return;
+        const lockedWidth = Math.round(width);
+        const clampedLeft = dependencies.clamp(Number(viewportLeft) || 0, margin, margin + maxLeft);
+        const clampedTop = dependencies.clamp(Number(viewportTop) || 0, margin, margin + maxTop);
+        const rootRect = panel.parentElement.getBoundingClientRect();
+        const rootScale = getRootViewportScale();
+        panel.dataset.positionMode = 'custom';
+        panel.parentElement.dataset.favPanelDefaultSide = 'custom';
+        if (panel.dataset.sizeMode !== 'custom') {
+            panel.style.width = `${Math.round(lockedWidth / rootScale)}px`;
+        }
+        panel.style.left = `${Math.round((clampedLeft - rootRect.left) / rootScale)}px`;
+        panel.style.top = `${Math.round((clampedTop - rootRect.top) / rootScale)}px`;
+        panel.style.right = 'auto';
+        panel.style.bottom = 'auto';
+        if (!persist)
+            return;
+        state.layout.settings.favPanelCustom = true;
+        state.layout.settings.favPanelX = Math.round(clampedLeft);
+        state.layout.settings.favPanelY = Math.round(clampedTop);
+        state.layout.settings.favPanelRx = maxLeft > 0 ? dependencies.clamp((clampedLeft - margin) / maxLeft, 0, 1) : 0;
+        state.layout.settings.favPanelRy = maxTop > 0 ? dependencies.clamp((clampedTop - margin) / maxTop, 0, 1) : 0;
+        dependencies.saveSettings();
+    }
+    function applyFavoritePanelDefaultPosition(root, panel) {
+        if (!root || !panel)
+            return;
+        panel.removeAttribute('data-position-mode');
+        if (panel.dataset.sizeMode !== 'custom') {
+            panel.style.width = '';
+            panel.style.height = '';
+        }
+        panel.style.left = '';
+        panel.style.top = '';
+        panel.style.right = '';
+        panel.style.bottom = '';
+        let side = 'bottom';
+        if (panel.parentElement.classList.contains('stcj-vertical')) {
+            const rootRect = panel.parentElement.getBoundingClientRect();
+            const { width } = getFavoritePanelViewportMetrics(panel);
+            const gap = 10;
+            const leftSpace = Math.max(0, rootRect.left - gap);
+            const rightSpace = Math.max(0, window.innerWidth - rootRect.right - gap);
+            if (rightSpace >= width && leftSpace < width)
+                side = 'right';
+            else if (leftSpace >= width && rightSpace < width)
+                side = 'left';
+            else
+                side = rightSpace > leftSpace ? 'right' : 'left';
+        }
+        panel.parentElement.dataset.favPanelDefaultSide = side;
+    }
+    function applyFavoritePanelPosition(root, opts = {}) {
+        const panel = getFavoritePanelElement(root);
+        if (!root || !panel)
+            return;
+        if (!state.favorites.favPanelOpen && !opts.force)
+            return;
+        applyFavoritePanelSize(root, panel);
+        if (state.layout.settings.favPanelCustom) {
+            const { margin, maxLeft, maxTop } = getFavoritePanelViewportMetrics(panel);
+            const viewportLeft = typeof state.layout.settings.favPanelRx === 'number'
+                ? margin + state.layout.settings.favPanelRx * maxLeft
+                : (typeof state.layout.settings.favPanelX === 'number' ? state.layout.settings.favPanelX : margin);
+            const viewportTop = typeof state.layout.settings.favPanelRy === 'number'
+                ? margin + state.layout.settings.favPanelRy * maxTop
+                : (typeof state.layout.settings.favPanelY === 'number' ? state.layout.settings.favPanelY : margin);
+            applyFavoritePanelViewportPosition(root, panel, viewportLeft, viewportTop, false);
+            return;
+        }
+        applyFavoritePanelDefaultPosition(root, panel);
+    }
+    function attachFavoritePanelDrag(root) {
+        const panel = getFavoritePanelElement(root);
+        const header = panel?.querySelector?.('.stcj-fav-header');
+        if (!panel || !header)
+            return;
+        let dragState = null;
+        const DRAG_THRESHOLD = 4;
+        const finishDrag = (persist) => {
+            if (!dragState)
+                return;
+            try {
+                header.releasePointerCapture?.(dragState.pointerId);
+            }
+            catch { }
+            if (persist && dragState.moved) {
+                persistFavoritePanelPosition(root, panel, dragState.left + dragState.dx, dragState.top + dragState.dy);
+            }
+            panel.classList.remove('stcj-fav-panel-dragging');
+            dragState = null;
+        };
+        header.addEventListener('pointerdown', (e) => {
+            if (!state.favorites.favPanelOpen)
+                return;
+            if (e.pointerType === 'mouse' && e.button !== 0)
+                return;
+            if (e.target?.closest?.('.stcj-fav-close'))
+                return;
+            const rect = panel.getBoundingClientRect();
+            dragState = {
+                pointerId: e.pointerId,
+                startX: e.clientX,
+                startY: e.clientY,
+                left: rect.left,
+                top: rect.top,
+                dx: 0,
+                dy: 0,
+                moved: false,
+            };
+            panel.classList.add('stcj-fav-panel-dragging');
+            try {
+                header.setPointerCapture?.(e.pointerId);
+            }
+            catch { }
+            e.preventDefault();
+            e.stopPropagation();
+        });
+        header.addEventListener('pointermove', (e) => {
+            if (!dragState || dragState.pointerId !== e.pointerId)
+                return;
+            dragState.dx = e.clientX - dragState.startX;
+            dragState.dy = e.clientY - dragState.startY;
+            if (!dragState.moved) {
+                if (Math.hypot(dragState.dx, dragState.dy) < DRAG_THRESHOLD)
+                    return;
+                dragState.moved = true;
+            }
+            applyFavoritePanelViewportPosition(root, panel, dragState.left + dragState.dx, dragState.top + dragState.dy, false);
+            e.preventDefault();
+        });
+        header.addEventListener('pointerup', (e) => {
+            if (!dragState || dragState.pointerId !== e.pointerId)
+                return;
+            finishDrag(true);
+            e.preventDefault();
+        });
+        header.addEventListener('pointercancel', () => finishDrag(false));
+    }
+    function persistFavoritePanelPosition(root, panel, viewportLeft, viewportTop) {
+        applyFavoritePanelViewportPosition(root, panel, viewportLeft, viewportTop, true);
+    }
+    function applyFavoritePanelSize(root, panel = getFavoritePanelElement(root)) {
+        if (!panel)
+            return;
+        const hasW = typeof state.layout.settings.favPanelW === 'number' && Number.isFinite(state.layout.settings.favPanelW);
+        const hasH = typeof state.layout.settings.favPanelH === 'number' && Number.isFinite(state.layout.settings.favPanelH);
+        if (!hasW && !hasH) {
+            panel.removeAttribute('data-size-mode');
+            panel.style.width = '';
+            panel.style.height = '';
+            return;
+        }
+        panel.dataset.sizeMode = 'custom';
+        const { maxW, maxH } = getFavoritePanelCssSizeLimits(root);
+        if (hasW) {
+            panel.style.width = `${dependencies.clamp(state.layout.settings.favPanelW, constants.FAV_PANEL_MIN_W, maxW)}px`;
+        }
+        if (hasH) {
+            panel.style.height = `${dependencies.clamp(state.layout.settings.favPanelH, constants.FAV_PANEL_MIN_H, maxH)}px`;
+        }
+    }
+    function attachFavoritePanelResize(root) {
+        const panel = getFavoritePanelElement(root);
+        const handle = panel?.querySelector?.('.stcj-fav-resize');
+        if (!panel || !handle)
+            return;
+        let resizeState = null;
+        const finishResize = (persist) => {
+            if (!resizeState)
+                return;
+            try {
+                handle.releasePointerCapture?.(resizeState.pointerId);
+            }
+            catch { }
+            panel.classList.remove('stcj-fav-panel-resizing');
+            if (persist && resizeState.moved) {
+                state.layout.settings.favPanelW = Math.round(parseFloat(panel.style.width) || resizeState.startW);
+                state.layout.settings.favPanelH = Math.round(parseFloat(panel.style.height) || resizeState.startH);
+                dependencies.saveSettings();
+            }
+            resizeState = null;
+        };
+        handle.addEventListener('pointerdown', (e) => {
+            if (!state.favorites.favPanelOpen)
+                return;
+            if (e.pointerType === 'mouse' && e.button !== 0)
+                return;
+            const rect = panel.getBoundingClientRect();
+            const rootScale = getRootViewportScale();
+            const startW = rect.width / rootScale;
+            const startH = rect.height / rootScale;
+            resizeState = {
+                pointerId: e.pointerId,
+                startX: e.clientX,
+                startY: e.clientY,
+                startW,
+                startH,
+                startLeft: rect.left,
+                startTop: rect.top,
+                rootScale,
+                moved: false,
+            };
+            panel.dataset.sizeMode = 'custom';
+            panel.style.width = `${Math.round(startW)}px`;
+            panel.style.height = `${Math.round(startH)}px`;
+            panel.classList.add('stcj-fav-panel-resizing');
+            try {
+                handle.setPointerCapture?.(e.pointerId);
+            }
+            catch { }
+            e.preventDefault();
+            e.stopPropagation();
+        });
+        handle.addEventListener('pointermove', (e) => {
+            if (!resizeState || resizeState.pointerId !== e.pointerId)
+                return;
+            const dx = e.clientX - resizeState.startX;
+            const dy = e.clientY - resizeState.startY;
+            if (!resizeState.moved && Math.hypot(dx, dy) < 3)
+                return;
+            resizeState.moved = true;
+            const { maxW, maxH } = getFavoritePanelCssSizeLimits(root);
+            const scale = resizeState.rootScale || getRootViewportScale();
+            const w = dependencies.clamp(resizeState.startW + dx / scale, constants.FAV_PANEL_MIN_W, maxW);
+            const h = dependencies.clamp(resizeState.startH + dy / scale, constants.FAV_PANEL_MIN_H, maxH);
+            panel.style.width = `${Math.round(w)}px`;
+            panel.style.height = `${Math.round(h)}px`;
+            e.preventDefault();
+        });
+        handle.addEventListener('pointerup', (e) => {
+            if (!resizeState || resizeState.pointerId !== e.pointerId)
+                return;
+            finishResize(true);
+            e.stopPropagation();
+            e.preventDefault();
+        });
+        handle.addEventListener('pointercancel', () => finishResize(false));
+    }
+    function closeFavPanel() {
+        closeFavoriteQuickMenu();
+        dependencies.setPinMode(false);
+        dependencies.setFavPanelOpen(false);
+    }
+    function updateFavoritesUI(root) {
+        for (const btn of root.querySelectorAll('.stcj-btn.stcj-favorites-manager')) {
+            btn.dataset.count = String(state.favorites.favoriteItems.length);
+        }
+        for (const btn of root.querySelectorAll('.stcj-btn.stcj-pin')) {
+            btn.classList.toggle('stcj-pin-active', state.favorites.pinMode);
+        }
+        root.classList.toggle('stcj-fav-open', state.favorites.favPanelOpen);
+        dependencies.updateFavPanelToggleButton(root);
+        const hint = root.querySelector('.stcj-fav-hint');
+        if (hint) {
+            if (state.favorites.favoriteItems.length > 0 && !state.favorites.pinMode) {
+                hint.style.display = '';
+                hint.textContent = `${__xT("70TZ-FuCGVocZU")}${Math.min(constants.FAVORITES_RECENT_LIMIT, state.favorites.favoriteItems.length)}${__xT("7UXL3TxH0OtC4y1rnN_42slOj64Hy5fuKQYycToLiBLS9oCc_8lolS8VaPU")}`;
+            }
+            else {
+                hint.style.display = '';
+                hint.textContent = state.favorites.pinMode
+                    ? __xT("vpIDPMKcZxPn2PKV9f4qCJP28eo9N3NLvdEgNz_2d53MQyPvcv_FYMg0s0wNwSC27tX_wYnk") : __xT("vpd9y6d-DSDmO_lAFkTUpYoo_uoe2jx1XivULKf6-AXlGrmknC_F292EeR52NPNaMk1EnFXI");
+            }
+        }
+        const list = root.querySelector('.stcj-fav-list');
+        if (!list)
+            return;
+        list.innerHTML = '';
+        if (!state.favorites.favoriteItems.length) {
+            const empty = document.createElement('div');
+            empty.className = 'stcj-fav-empty';
+            empty.textContent = __xT("qx8xTsL46bB7CpZp6JvsGdWPOVxd9_6_grMGoa");
+            list.appendChild(empty);
+            return;
+        }
+        const recentItems = dependencies.getRecentFavoriteItems();
+        recentItems.forEach((favItem) => {
+            const resolution = dependencies.ensureFavoriteResolved(favItem, dependencies.resolveFavoriteTarget(favItem));
+            const snapshot = dependencies.getFavoriteResolvedSnapshot(favItem, resolution);
+            const row = document.createElement('div');
+            row.className = 'stcj-fav-item';
+            row.setAttribute('data-favorite-id', String(favItem.id));
+            row.title = dependencies.getFavoriteStatusDescription(resolution.status, snapshot)
+                || (resolution.status === 'missing'
+                    ? __xT("su7aNq05qi79XtUxRQTA_MIHoGYTeIozcobEReOT") : `mesid=${resolution.mesId}`);
+            const floor = document.createElement('div');
+            floor.className = 'stcj-fav-floor stcj-fav-item-main';
+            const floorText = dependencies.formatFloorLabel(resolution?.mesId ?? favItem.messageId);
+            const swipeIndex = dependencies.getFavoriteResolvedSwipeIndex(favItem, resolution);
+            const statusText = dependencies.getFavoriteStatusLabel(resolution.status, snapshot);
+            const note = String(favItem.note || '').trim();
+            floor.innerHTML = `
+        <span class="stcj-fav-item-topline">
+          <span class="stcj-fav-floor-label">${dependencies.escapeHtml(floorText)}</span>
+          ${dependencies.buildFavoriteSwipeBadgeHtml(swipeIndex)}
+          ${statusText ? `<span class="stcj-fav-status" title="${dependencies.escapeHtml(dependencies.getFavoriteStatusDescription(resolution.status, snapshot) || statusText)}">${dependencies.escapeHtml(statusText)}</span>` : ''}
+        </span>
+        ${note ? `<span class="stcj-fav-note">${dependencies.escapeHtml(note)}</span>` : ''}
+      `;
+            const ops = document.createElement('div');
+            ops.className = 'stcj-fav-item-ops';
+            const menuBtn = document.createElement('button');
+            menuBtn.type = 'button';
+            menuBtn.className = 'stcj-fav-menu-btn';
+            menuBtn.setAttribute('data-favorite-menu-trigger', favItem.id);
+            menuBtn.title = __xT("LzxsztX4d7q");
+            dependencies.setIcon(menuBtn, 'more');
+            ops.appendChild(menuBtn);
+            menuBtn.setAttribute('aria-expanded', state.favorites.favoriteQuickMenuId === favItem.id ? 'true' : 'false');
+            row.appendChild(floor);
+            row.appendChild(ops);
+            list.appendChild(row);
+        });
+        if (state.favorites.favoriteItems.length > constants.FAVORITES_RECENT_LIMIT) {
+            const more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'stcj-fav-more';
+            more.setAttribute('data-favorite-open-manager', 'true');
+            more.textContent = `${__xT("W6DX9VqrIN5cZU")}${state.favorites.favoriteItems.length}${__xT("nx5PgNFSFjO")}`;
+            list.appendChild(more);
+        }
+        renderFavoriteQuickMenuOverlay();
+        if (state.favorites.favPanelOpen)
+            requestAnimationFrame(() => applyFavoritePanelPosition(root, { force: true }));
+    }
+    function bindFavoritesPanel(root) {
+        const panel = root.querySelector('.stcj-fav-panel');
+        if (!panel)
+            return;
+        panel.addEventListener('contextmenu', (e) => e.preventDefault());
+        const closeBtn = panel.querySelector('.stcj-fav-close');
+        closeBtn?.addEventListener('pointerup', (e) => {
+            if (state.layout.isDragging)
+                return;
+            e.preventDefault();
+            e.stopPropagation();
+            closeFavPanel();
+        });
+        panel.addEventListener('scroll', () => {
+            closeFavoriteQuickMenu();
+        }, { passive: true });
+        panel.addEventListener('pointerup', async (e) => {
+            if (state.layout.isDragging)
+                return;
+            const managerBtn = e.target?.closest?.('[data-favorite-open-manager]');
+            if (managerBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+                dependencies.openFavoritesManager();
+                return;
+            }
+            const menuTrigger = e.target?.closest?.('[data-favorite-menu-trigger]');
+            if (menuTrigger) {
+                e.preventDefault();
+                e.stopPropagation();
+                openFavoriteQuickMenu(menuTrigger.getAttribute('data-favorite-menu-trigger'));
+                return;
+            }
+            const favoriteRow = e.target?.closest?.('.stcj-fav-item');
+            if (!favoriteRow)
+                return;
+            const favoriteId = favoriteRow.getAttribute('data-favorite-id');
+            if (!favoriteId)
+                return;
+            const favoriteItem = dependencies.getFavoriteItemById(favoriteId);
+            if (!favoriteItem)
+                return;
+            e.preventDefault();
+            e.stopPropagation();
+            await dependencies.jumpToFavoriteItemFromRecentList(favoriteItem);
+        });
+    }
+    return { removeFavoriteQuickMenuOverlay, positionFavoriteQuickMenuOverlay, renderFavoriteQuickMenuOverlay, closeFavoriteQuickMenu, openFavoriteQuickMenu, getFavoritePanelElement, getRootViewportScale, getFavoritePanelViewportMetrics, getFavoritePanelCssSizeLimits, applyFavoritePanelViewportPosition, applyFavoritePanelDefaultPosition, applyFavoritePanelPosition, attachFavoritePanelDrag, persistFavoritePanelPosition, applyFavoritePanelSize, attachFavoritePanelResize, closeFavPanel, updateFavoritesUI, bindFavoritesPanel };
+}
