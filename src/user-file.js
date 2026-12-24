@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=4.4.1";
+import { T as __xT } from "./textTable.js?v=4.4.2";
 export const USER_FILE_URL = name => `/user/files/${name}`;
 const toBase64 = text => {
     const bytes = new TextEncoder().encode(text);

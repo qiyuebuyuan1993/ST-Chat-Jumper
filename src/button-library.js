@@ -1,7 +1,7 @@
-import { T as __xT } from "./textTable.js?v=4.4.1";
-import { drawArtwork, readArtwork, rememberArtwork } from "./button-icons.js?v=4.4.1";
-import { EXT_SETTINGS_KEY, ICONS, MAX_TOOLBARS } from "./constants.js?v=4.4.1";
-import { discover, floorControl, pickTarget, pressControl, readingRow, resolveButton } from "./button-discovery.js?v=4.4.1";
+import { T as __xT } from "./textTable.js?v=4.4.2";
+import { drawArtwork, readArtwork, rememberArtwork } from "./button-icons.js?v=4.4.2";
+import { EXT_SETTINGS_KEY, ICONS, MAX_TOOLBARS } from "./constants.js?v=4.4.2";
+import { discover, floorControl, pickTarget, pressControl, resolveButton } from "./button-discovery.js?v=4.4.2";
 const messages = [
     { id: 'ext-tuiqiao-lens', label: __xT("MlpnA54cH5kSrr44jcykBLGu"), icon: 'eye' },
     { id: 'ext-baibai-tag', label: __xT("Wf8KXYuuDqQy__6t7MeKejtrBxT"), icon: 'picture' },
@@ -103,7 +103,7 @@ export function createButtonLibrary(deps, register, list, refresh) {
                     changed = true;
             }
             else if (!found.length || record.item.scope === 'manual') {
-                const el = resolveButton(record.item, cache);
+                const el = resolveButton(record.item, deps.getReadingMessage, cache);
                 if (el && updateArt(record, readArtwork(el)))
                     changed = true;
             }
@@ -124,7 +124,7 @@ export function createButtonLibrary(deps, register, list, refresh) {
             throw Error('invalid binding');
         const item = { id, scope, key, label, icon, follow: follow === true };
         const off = register({ id, label, icon, open: () => {
-                const el = resolveButton(item);
+                const el = resolveButton(item, deps.getReadingMessage);
                 const record = saved.get(id);
                 if (el && item.follow && updateArt(record, readArtwork(el)))
                     refresh();
@@ -139,7 +139,7 @@ export function createButtonLibrary(deps, register, list, refresh) {
     function mount() {
         for (const msg of messages)
             register({ ...msg, open(row) {
-                    if (!pressControl(floorControl(msg.id, row)))
+                    if (!pressControl(floorControl(msg.id, row ?? deps.getReadingMessage())))
                         deps.toastInfo((row ? __xT("lEHEgkBHD2F2HU") : __xT("w1mPXyjs")) + __xT("zG6ZDvj5ZxdbkPFf") + msg.label + __xT("Z3SbYT0lDEmO1Py5DS9XieKCXTDR93Bv2_SUsU"));
                 } });
         const items = deps.getHostContext()?.extensionSettings?.[EXT_SETTINGS_KEY]?.buttonLibrary;
@@ -184,8 +184,8 @@ export function createButtonLibrary(deps, register, list, refresh) {
             filter.type = 'search';
             filter.placeholder = __xT("wsmBJdxDtOa");
             filter.setAttribute('aria-label', __xT("wsmBJdxDtOa"));
-            make(page, 'p', note || __xT("ESWDKvH3dJG9HkkrLomcgK3j3gmCZGLgryR-7T4b5S9JyX2pac87pvwkoLwlXXXStKq713cGKxsJKZW4Ci1Po7PMEYTL4Jq7KU98RU"), 'stcj-page-subtitle').setAttribute('role', 'status');
-            const row = readingRow(), groups = new Map(), entries = list();
+            make(page, 'p', note || __xT("4Z4VgrYn40pCYbrW5CxXFCjw-7QCBKX9uQEE391uD3fEBfVD_yGf24jtUQtYeDEeQPvPdVDxoM2ub_UhVNDwCUkSC01c_tAaOIE4ksDH"), 'stcj-page-subtitle').setAttribute('role', 'status');
+            const row = deps.getReadingMessage(), groups = new Map(), entries = list();
             const found = discover(row);
             syncArtwork(found);
             const add = (name, item, hint) => {
@@ -256,7 +256,7 @@ export function createButtonLibrary(deps, register, list, refresh) {
                 name.setAttribute('aria-label', __xT("3ssu3SXg_2V"));
             }
             const record = saved.get(existing?.id);
-            const original = target.art || (record && (readArtwork(resolveButton(record.item)) || record.art));
+            const original = target.art || (record && (readArtwork(resolveButton(record.item, deps.getReadingMessage)) || record.art));
             if (!existing || record) {
                 const line = make(card, 'div', null, 'stcj-lib-line');
                 const preview = make(line, 'span', null, 'stcj-lib-icon');

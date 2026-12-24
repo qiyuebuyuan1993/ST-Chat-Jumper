@@ -1,14 +1,14 @@
-import { T as __xT } from "./textTable.js?v=4.4.1";
-import { PRIMARY_COUNTS, selectedChild, archivedChildren, ownChild, addChild, removeChild, clearCell, swapCells, resizePrimary, swapSlots, affectedByShrink } from "./radial-editor.js?v=4.4.1";
-import { bindCanvasSwap } from "./radial-canvas-edit.js?v=4.4.1";
-import { resolveWheelAppearance, createSectorIcon } from "./radial-view.js?v=4.4.1";
-import { defaultRadialAppearance, normalizeRadialAppearance, normalizeRadialConfig, RADIAL_CONFIG_VERSION, RADIAL_THEMES } from "./radial-config.js?v=4.4.1";
-import { MAX_TOOLBARS } from "./constants.js?v=4.4.1";
-import { toolbarTarget, ACTION_TYPES, actionTypeOf, actionTypeLabel } from "./action-catalog.js?v=4.4.1";
-import { getUserIcons, iconLabel, normalizeUserIcon } from "./icon-library.js?v=4.4.1";
-import { iconUsage, migrateInlinePaths, newIconId, stripIconFromLibrary } from "./icon-store.js?v=4.4.1";
-import { SCHEME_LIMIT, newSchemeId, readSchemeImport, mergeSchemeLibrary, schemeExport } from "./scheme-store.js?v=4.4.1";
-import { openIconPicker } from "./icon-picker.js?v=4.4.1";
+import { T as __xT } from "./textTable.js?v=4.4.2";
+import { PRIMARY_COUNTS, selectedChild, archivedChildren, ownChild, addChild, removeChild, clearCell, swapCells, resizePrimary, swapSlots, affectedByShrink } from "./radial-editor.js?v=4.4.2";
+import { bindCanvasSwap } from "./radial-canvas-edit.js?v=4.4.2";
+import { resolveWheelAppearance, createSectorIcon } from "./radial-view.js?v=4.4.2";
+import { defaultRadialAppearance, normalizeRadialAppearance, normalizeRadialConfig, RADIAL_CONFIG_VERSION, RADIAL_THEMES } from "./radial-config.js?v=4.4.2";
+import { MAX_TOOLBARS } from "./constants.js?v=4.4.2";
+import { toolbarTarget, ACTION_TYPES, actionTypeOf, actionTypeLabel } from "./action-catalog.js?v=4.4.2";
+import { getUserIcons, iconLabel, normalizeUserIcon } from "./icon-library.js?v=4.4.2";
+import { iconUsage, migrateInlinePaths, newIconId, stripIconFromLibrary } from "./icon-store.js?v=4.4.2";
+import { SCHEME_LIMIT, newSchemeId, readSchemeImport, mergeSchemeLibrary, schemeExport } from "./scheme-store.js?v=4.4.2";
+import { openIconPicker } from "./icon-picker.js?v=4.4.2";
 export const requiredServices = ['getRadialConfig', 'saveRadialConfig', 'listShortcutActions', 'isShortcutActionAvailable', 'cancelRadial', 'createRadialView', 'loadFavoritesPreviewMode', 'saveFavoritesPreviewMode', 'loadIconLibrary', 'saveIconLibrary', 'onIconLibraryChange', 'iconLibraryStatus', 'loadSchemeLibrary', 'saveSchemeLibrary', 'getSchemeLibrary', 'onSchemeLibraryChange', 'schemeLibraryStatus'];
 const copy = value => JSON.parse(JSON.stringify(value));
 const element = (tag, className, text) => { const node = document.createElement(tag); if (className)
@@ -1040,11 +1040,11 @@ export function createFeature({ dependencies }) {
         }
         const about = page('about', __xT("iA2wtrgA6hUNXODDkML"), __xT("mWKnXjV_BUq3Qm_R36O3wcVKksYqaPsFoOga_d8HrEhFhVBYXM715FBw56k-Nb4RKefzEzmaJco5FG9yWBcXk3ACPlNuITnHYisveI1-m5L1eB4tmzqCUG6OC2vecWpSKMyy1KGDPU1dqw"));
         function buildAbout() {
-            const notes = card(about, __xT("F2m2DHlb715YR63G"), __xT("tMr5I8TDYxApktxtQYxIFGlL_dAuvTBa3c6mwE44VCyMuQO7ceBr1GxZzkzSR8PhdOkpirbqJwAM2C-3doTLC5f8e-X0PxlFy0Dp2YzHz7dY4RZeUjeqTLBcb_JI76XiBkho4g8JmZZpU_YwdtOVWZA_SfDyjVOSidqlBUna0xK6YMEceO8jZs4rJb5ATOhsAqEICa"));
-            notes.append(element('p', '', __xT("ykdCkd_0HI7u7exy1HFHeyTFgKgcQ4KJxC-_HnsV8mWUmP90nV5n6mGw4xI7pHrP8AfYwjnGSfA2kEW7g9U9hF5-o8MRV4GpJpyU8VMrRYMUiVawanpNWV-2x6jkRLK9yKfyyfMkqaW4lJH6EYK_0kSMK0JaDoIc98ATSWHPKWK5i-hfWSD5vrUAmc7N2q5QqXJVYlvXrjEjo3qSeKZzLV4BMMs")));
+            const notes = card(about, __xT("F2m2DHlb715YR63G"), __xT("TtRKNQ5tY9QFSYs1kA9ug9XqqLqz6gu4vvB_UuLSIEakP7lXX7F4QIbYLe_sZRyTW1xxS0GJxrZtBW0SwvtR-P_ZI25XS-81-6dZ8TALJslvBZj0BIw5TftBmw3J9QR_Trv2O4G1D_AXMRqgNTZNMyIB7HxkP0lQeADEp9u7cmRNppIg7du"));
+            notes.append(element('p', '', __xT("_HuVwYvUNHCbZaLhQLc3wRFcOrmcOrBgT4CF2Z8BTlifRw-FkjMA9kxfik9YaTbJs2IaJkJBGoCsYJo-U7MxJ-E_VW1i-2Oxfc5RHY2xqY0AJvxrj89RN_dqbNN6Z0_USJgk1PynkDrdqw")));
             const credits = card(about, __xT("P49btvh3IrksqDaiZo7u3BDU"), __xT("57P3KATVXAKMURnEc5JCauulMZVo8gb6ETeSe2EINKFjzfJEvFzPJATQaFCkBH5ZDkXjAiVdyW1xcHGpaVnZLQ5Ba1OtcHjF_0NV-W2eeIeLuNnlOuMB_trd0-WIH6nfqHT"));
             credits.append(element('p', '', __xT("nQ2jfA_ERSo9r-O5VOWulnveGYDDctIAz_uI-VBwpL4Oi1ehRErt1zeRjZSjsaNRBjhzZjSiHTd2Z7RK86n7k3WUtnAsqE7kwNYWq0Ki5xmfo33AApBawQ2WFnwtv2t1cfCyb2w7XMNx6hsKoFWHV-5sziWplp0tGWcx7qJr4hUQQSSsVlLLnnPMXIqw3e6YdaAREs98lu0C3o5-qRIfirsEakGhXRk4WE_dqJ-ebtwCPxRVjFFxQ9ZfVpFLGKZX6AB1EpvIuAodeOKS1iR883H24Wd6VnmiEmNmaMAdz61Ag-XqoHrU7C4cMNvGIjprZtdBZoDZBn-EO25LwP7w_gUuYbBxwlREqcMGs_g1vWUzgngdzyqHa2qI_ARhpmXMtE4-0BG_MaW8ZZ-mLY4Fa29BhbGCKeJ0fU5YRgLrFYyNMH44le79MEhDF6U")));
-            for (const [name, href] of [[__xT("eYuPxPv0511Z4jBeWKDZHp24ImuAc9uZ"), 'https://github.com/SoftBlack42/StarPie'], [__xT("TzlPt3pGC-yRgepbghr6hRPYEtUCfw"), 'https://github.com/qianzhuowo/ST-Chat-Jumper'], [__xT("l5ioEpdknpb5-G3oQdcQqTgi"), 'https://github.com/qiyuebuyuan1993/ST-Chat-Jumper/releases/tag/v4.4.1']]) {
+            for (const [name, href] of [[__xT("eYuPxPv0511Z4jBeWKDZHp24ImuAc9uZ"), 'https://github.com/SoftBlack42/StarPie'], [__xT("TzlPt3pGC-yRgepbghr6hRPYEtUCfw"), 'https://github.com/qianzhuowo/ST-Chat-Jumper'], [__xT("l5ioEpdknpb5-G3oQdcQqTgi"), 'https://github.com/qiyuebuyuan1993/ST-Chat-Jumper/releases/tag/v4.4.2']]) {
                 const link = element('a', '', name);
                 link.href = href;
                 link.target = '_blank';

@@ -1,7 +1,7 @@
-import { T as __xT } from "./textTable.js?v=4.4.1";
-import { toolbarTarget } from "./action-catalog.js?v=4.4.1";
-import { EXT_SETTINGS_KEY } from "./constants.js?v=4.4.1";
-import { isIconId, sanitizeIconPath } from "./icon-library.js?v=4.4.1";
+import { T as __xT } from "./textTable.js?v=4.4.2";
+import { toolbarTarget } from "./action-catalog.js?v=4.4.2";
+import { EXT_SETTINGS_KEY } from "./constants.js?v=4.4.2";
+import { isIconId, sanitizeIconPath } from "./icon-library.js?v=4.4.2";
 export const requiredServices = [];
 export const RADIAL_CONFIG_VERSION = 4;
 export function migrateRadialSettings(extensionSettings) {

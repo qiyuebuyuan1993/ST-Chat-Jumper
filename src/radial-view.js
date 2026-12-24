@@ -1,8 +1,8 @@
-import { T as __xT } from "./textTable.js?v=4.4.1";
-import { normalizeRadialAppearance } from "./radial-config.js?v=4.4.1";
-import { actionIconSvg, actionLiveKind, formatLiveFloor, iconSvg } from "./action-catalog.js?v=4.4.1";
-import { drawPanelArtwork } from "./button-icons.js?v=4.4.1";
-import { resolveIconSource } from "./icon-library.js?v=4.4.1";
+import { T as __xT } from "./textTable.js?v=4.4.2";
+import { normalizeRadialAppearance } from "./radial-config.js?v=4.4.2";
+import { actionIconSvg, actionLiveKind, formatLiveFloor, iconSvg } from "./action-catalog.js?v=4.4.2";
+import { drawPanelArtwork } from "./button-icons.js?v=4.4.2";
+import { resolveIconSource } from "./icon-library.js?v=4.4.2";
 export const requiredServices = [];
 export function sectorGeometry(index, count, radius, innerRadius, gap = 3, rotation = 0, arc = null, corner = 0) {
     if (!Number.isFinite(count) || count < 1)

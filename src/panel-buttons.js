@@ -1,7 +1,7 @@
-import { T as __xT } from "./textTable.js?v=4.4.1";
-import { createButtonLibrary } from "./button-library.js?v=4.4.1";
-import { ICONS } from "./constants.js?v=4.4.1";
-export const requiredServices = ['getHostContext', 'getToolbarCount', 'getButtonSettings', 'saveButtonSettings', 'registerShortcutAction', 'refreshButtonLayout', 'toastInfo'];
+import { T as __xT } from "./textTable.js?v=4.4.2";
+import { createButtonLibrary } from "./button-library.js?v=4.4.2";
+import { ICONS } from "./constants.js?v=4.4.2";
+export const requiredServices = ['getReadingMessage', 'getHostContext', 'getToolbarCount', 'getButtonSettings', 'saveButtonSettings', 'registerShortcutAction', 'refreshButtonLayout', 'toastInfo'];
 const key = Symbol.for('st.chat-jumper.buttons.v1');
 const eventName = 'st:chat-jumper:buttons-changed';
 export const isPanelId = id => typeof id === 'string' && /^ext-[a-z][a-z0-9_-]{0,47}$/.test(id);
@@ -81,6 +81,7 @@ export function createFeature({ dependencies }) {
                 target.click();
             } });
         library = createButtonLibrary({
+            getReadingMessage: dependencies.getReadingMessage,
             getHostContext: dependencies.getHostContext, getToolbarCount: dependencies.getToolbarCount,
             getButtonSettings: dependencies.getButtonSettings, saveButtonSettings: dependencies.saveButtonSettings,
             refreshButtonLayout: dependencies.refreshButtonLayout, toastInfo: dependencies.toastInfo,

@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=4.4.1";
-import { ACTION_CATALOG, toolbarTarget } from "./action-catalog.js?v=4.4.1";
+import { T as __xT } from "./textTable.js?v=4.4.2";
+import { ACTION_CATALOG, toolbarTarget } from "./action-catalog.js?v=4.4.2";
 export const requiredServices = ['handleAction', 'isSelectionCurrent', 'isSwipePreviewerAvailable', 'toastInfo', 'getToolbarCount'];
 export function createFeature({ dependencies }) {
     const actions = new Map();

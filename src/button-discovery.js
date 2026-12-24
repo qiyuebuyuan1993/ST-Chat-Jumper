@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=4.4.1";
-import { readArtwork } from "./button-icons.js?v=4.4.1";
+import { T as __xT } from "./textTable.js?v=4.4.2";
+import { readArtwork } from "./button-icons.js?v=4.4.2";
 const areas = {
     floor: [__xT("w1mPXyjs"), '.mes_button,button,[role="button"]'],
     extensionsMenu: [__xT("8d6xCD"), '.list-group-item,button,[role="button"],.menu_button'],
@@ -21,36 +21,10 @@ const known = [
     ['ext-baibai', '#bbi-menu-item,#bbi-topbar-button'],
     ['ext-tuiqiao', '#tuiqiao-wand,#tuiqiao-open,#tuiqiao-gate'],
 ];
-export function readingRow() {
-    const chat = document.getElementById('chat');
-    if (!chat)
-        return null;
-    const rect = chat.getBoundingClientRect();
-    const y = Math.max(0, rect.top) + 2, bottom = Math.min(innerHeight, rect.bottom);
-    if (bottom <= y)
-        return null;
-    const rows = chat.children;
-    let low = 0, high = rows.length;
-    while (low < high) {
-        const mid = (low + high) >> 1;
-        if (rows[mid].getBoundingClientRect().bottom <= y)
-            low = mid + 1;
-        else
-            high = mid;
-    }
-    for (let i = low; i < Math.min(rows.length, low + 6); i++) {
-        const row = rows[i], box = row.getBoundingClientRect();
-        if (box.top >= bottom)
-            break;
-        if (box.bottom > y && row.matches('.mes[mesid]') && /^\d+$/.test(row.getAttribute('mesid')))
-            return row;
-    }
-    return null;
-}
 function onRow(el, row) {
     return safe(el) && el.closest('.mes') === row && (el.closest(bar)?.closest('.mes') === row || el.matches('button[data-tuiqiao-floor="bottom"]'));
 }
-export function floorControl(id, row = readingRow()) {
+export function floorControl(id, row) {
     if (!row || row.matches('[is_user="true"],[data-is-user="true"]'))
         return null;
     const selector = known.find(([key]) => key === id)?.[1];
@@ -148,7 +122,7 @@ export function discover(row) {
     }
     return results;
 }
-export function resolveButton({ scope, key }, cache) {
+export function resolveButton({ scope, key }, getReadingMessage, cache) {
     if (scope === 'manual' && key.startsWith('id:')) {
         const el = document.getElementById(key.slice(3));
         return manual(el)?.key === key ? el : null;
@@ -161,7 +135,7 @@ export function resolveButton({ scope, key }, cache) {
     }
     if (!Object.hasOwn(areas, scope))
         return null;
-    const group = cache?.get(scope) ?? candidates(scope, scope === 'floor' ? readingRow() : null);
+    const group = cache?.get(scope) ?? candidates(scope, scope === 'floor' ? getReadingMessage() : null);
     cache?.set(scope, group);
     return group.get(key)?.el ?? null;
 }

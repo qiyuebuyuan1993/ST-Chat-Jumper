@@ -1,6 +1,6 @@
-import { T as __xT } from "./textTable.js?v=4.4.1";
-import { resolveSubringBounds, resolveWheelAppearance, arcHitIndex } from "./radial-view.js?v=4.4.1";
-import { normalizeRadialAppearance } from "./radial-config.js?v=4.4.1";
+import { T as __xT } from "./textTable.js?v=4.4.2";
+import { resolveSubringBounds, resolveWheelAppearance, arcHitIndex } from "./radial-view.js?v=4.4.2";
+import { normalizeRadialAppearance } from "./radial-config.js?v=4.4.2";
 export const requiredServices = ['getHostContext', 'getCurrentChatId', 'getRadialConfig', 'executeShortcutAction', 'createRadialView', 'loadIconLibrary', 'iconLibraryStatus', 'getCurrentFloor', 'listenChatSurface', 'isChatFrame', 'getSelectionInfo', 'shouldSuppressButtonAction', 'toastInfo'];
 export function radialHitTest(x, y, center, count, deadZone, cancelDistance, rotation = 0) {
     const dx = x - center.x, dy = y - center.y;

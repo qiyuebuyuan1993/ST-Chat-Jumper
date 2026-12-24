@@ -1,5 +1,6 @@
-import { T as __xT } from "./textTable.js?v=4.4.1";
-import * as constants from "./constants.js?v=4.4.1";
+import { T as __xT } from "./textTable.js?v=4.4.2";
+import { measureReadingFloor } from "./visible-floor.js?v=4.4.2";
+import * as constants from "./constants.js?v=4.4.2";
 export const requiredServices = [
     "clamp",
     "executeChatJump",
@@ -55,18 +56,15 @@ export function createFeature({ state, dependencies, hostImports }) {
         catch {
         }
     }
-    function scrollMessageInChat(mesEl, block, behavior = 'instant') {
-        const scrollEl = dependencies.getChatScrollElement();
+    function scrollMessageInChat(mesEl, block, behavior = 'instant', alignment = null) {
+        const scrollEl = alignment?.scroll ?? dependencies.getChatScrollElement();
         if (!mesEl || !scrollEl)
             return false;
         try {
-            const vp = scrollEl.getBoundingClientRect();
-            const rect = mesEl.getBoundingClientRect();
-            let targetTop = scrollEl.scrollTop;
-            if (block === 'end')
-                targetTop += rect.bottom - vp.bottom;
-            else
-                targetTop += rect.top - vp.top;
+            const vp = alignment?.vp ?? scrollEl.getBoundingClientRect();
+            const rect = alignment?.box ?? mesEl.getBoundingClientRect();
+            const edge = block === 'end' ? 'bottom' : 'top';
+            let targetTop = scrollEl.scrollTop + (rect[edge] - vp[edge]) / (alignment?.vp.scale || 1);
             const max = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
             targetTop = dependencies.clamp(targetTop, 0, max);
             if (typeof scrollEl.scrollTo === 'function') {
@@ -261,11 +259,13 @@ export function createFeature({ state, dependencies, hostImports }) {
             state.navigation.messageDomObserver.observe(chat, { childList: true, subtree: true });
         }
     }
+    function measureCurrent() {
+        return measureReadingFloor(dependencies.getChatContainer(), dependencies.getChatScrollElement());
+    }
+    function getReadingMessage() { return measureCurrent()?.row ?? null; }
     function alignCurrentMessage(block) {
-        const element = getAnchorMessageElement();
-        if (!element)
-            return false;
-        return scrollMessageInChat(element, block, 'auto');
+        const target = measureCurrent();
+        return target ? scrollMessageInChat(target.row, block, 'auto', target) : false;
     }
     function getAnchorMesId() {
         const el = getAnchorMessageElement() ||
@@ -279,8 +279,7 @@ export function createFeature({ state, dependencies, hostImports }) {
     function getCurrentFloor() {
         const ctx = dependencies.getHostContext();
         const total = Array.isArray(ctx?.chat) ? ctx.chat.length : 0;
-        const rendered = dependencies.getChatContainer()?.querySelector?.('.mes[mesid]');
-        return { id: total && rendered ? getAnchorMesId() : null, total };
+        return { id: total ? measureCurrent()?.id ?? null : null, total };
     }
     function emitCurrentFloor() {
         const nav = state.navigation;
@@ -330,11 +329,18 @@ export function createFeature({ state, dependencies, hostImports }) {
             : null;
         mutation?.observe(chat, { childList: true, subtree: true });
         observeMessages(chat);
+        if (chat)
+            resize?.observe(chat);
+        const visual = window.visualViewport;
+        visual?.addEventListener?.('resize', schedule);
+        visual?.addEventListener?.('scroll', schedule);
         document.addEventListener('scroll', onScroll, { capture: true, passive: true });
         window.addEventListener('resize', schedule, { passive: true });
         nav.floorWatchDetach = () => {
             document.removeEventListener('scroll', onScroll, { capture: true });
             window.removeEventListener('resize', schedule);
+            visual?.removeEventListener?.('resize', schedule);
+            visual?.removeEventListener?.('scroll', schedule);
             mutation?.disconnect();
             resize?.disconnect();
             if (nav.floorRaf)
@@ -444,5 +450,5 @@ export function createFeature({ state, dependencies, hostImports }) {
         restoreWindowScrollStable(winPos);
         return false;
     }
-    return { captureWindowScroll, restoreWindowScroll, restoreWindowScrollStable, scrollMessageInChat, getLastMessageId, getLatestMessageElement, triggerElementClick, quickFlipLatestMessagePage, getAnchorMessageElement, resetMessageVisibilityObservers, scheduleMessageVisibilityObserverReset, ensureMessageVisibilityObservers, alignCurrentMessage, getAnchorMesId, getCurrentFloor, watchCurrentFloor, stopCurrentFloorWatch, captureViewportAnchor, restoreViewportAnchor, trySlashChatJump, waitForMessageElement, jumpToMessage };
+    return { captureWindowScroll, restoreWindowScroll, restoreWindowScrollStable, scrollMessageInChat, getLastMessageId, getLatestMessageElement, triggerElementClick, quickFlipLatestMessagePage, getAnchorMessageElement, resetMessageVisibilityObservers, scheduleMessageVisibilityObserverReset, ensureMessageVisibilityObservers, alignCurrentMessage, getAnchorMesId, getReadingMessage, getCurrentFloor, watchCurrentFloor, stopCurrentFloorWatch, captureViewportAnchor, restoreViewportAnchor, trySlashChatJump, waitForMessageElement, jumpToMessage };
 }
