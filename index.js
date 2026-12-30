@@ -1,7 +1,7 @@
 import * as core from "../../../../script.js";
 const { messageFormatting: coreMessageFormatting, messageEdit } = core;
 import { SWIPE_DIRECTION } from "../../../constants.js";
-import { createApplication } from "./src/application.js?v=4.4.2";
+import { createApplication } from "./src/application.js?v=4.5.1";
 createApplication({
     coreMessageFormatting,
     messageEdit,

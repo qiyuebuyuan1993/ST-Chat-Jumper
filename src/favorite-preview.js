@@ -1,5 +1,5 @@
-import { T as __xT, R as __xR } from "./textTable.js?v=4.4.2";
-import * as constants from "./constants.js?v=4.4.2";
+import { T as __xT, R as __xR } from "./textTable.js?v=4.5.1";
+import * as constants from "./constants.js?v=4.5.1";
 export const requiredServices = [
     "getCurrentMessageSnapshot",
     "getMessageContentText",

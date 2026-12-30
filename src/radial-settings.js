@@ -1,15 +1,16 @@
-import { T as __xT } from "./textTable.js?v=4.4.2";
-import { PRIMARY_COUNTS, selectedChild, archivedChildren, ownChild, addChild, removeChild, clearCell, swapCells, resizePrimary, swapSlots, affectedByShrink } from "./radial-editor.js?v=4.4.2";
-import { bindCanvasSwap } from "./radial-canvas-edit.js?v=4.4.2";
-import { resolveWheelAppearance, createSectorIcon } from "./radial-view.js?v=4.4.2";
-import { defaultRadialAppearance, normalizeRadialAppearance, normalizeRadialConfig, RADIAL_CONFIG_VERSION, RADIAL_THEMES } from "./radial-config.js?v=4.4.2";
-import { MAX_TOOLBARS } from "./constants.js?v=4.4.2";
-import { toolbarTarget, ACTION_TYPES, actionTypeOf, actionTypeLabel } from "./action-catalog.js?v=4.4.2";
-import { getUserIcons, iconLabel, normalizeUserIcon } from "./icon-library.js?v=4.4.2";
-import { iconUsage, migrateInlinePaths, newIconId, stripIconFromLibrary } from "./icon-store.js?v=4.4.2";
-import { SCHEME_LIMIT, newSchemeId, readSchemeImport, mergeSchemeLibrary, schemeExport } from "./scheme-store.js?v=4.4.2";
-import { openIconPicker } from "./icon-picker.js?v=4.4.2";
-export const requiredServices = ['getRadialConfig', 'saveRadialConfig', 'listShortcutActions', 'isShortcutActionAvailable', 'cancelRadial', 'createRadialView', 'loadFavoritesPreviewMode', 'saveFavoritesPreviewMode', 'loadIconLibrary', 'saveIconLibrary', 'onIconLibraryChange', 'iconLibraryStatus', 'loadSchemeLibrary', 'saveSchemeLibrary', 'getSchemeLibrary', 'onSchemeLibraryChange', 'schemeLibraryStatus'];
+import { T as __xT } from "./textTable.js?v=4.5.1";
+import { PRIMARY_COUNTS, selectedChild, archivedChildren, ownChild, addChild, removeChild, clearCell, swapCells, resizePrimary, swapSlots, affectedByShrink } from "./radial-editor.js?v=4.5.1";
+import { bindCanvasSwap } from "./radial-canvas-edit.js?v=4.5.1";
+import { resolveWheelAppearance, createSectorIcon } from "./radial-view.js?v=4.5.1";
+import { defaultRadialAppearance, normalizeRadialAppearance, normalizeRadialConfig, RADIAL_CONFIG_VERSION, RADIAL_THEMES } from "./radial-config.js?v=4.5.1";
+import { MAX_TOOLBARS } from "./constants.js?v=4.5.1";
+import { toolbarTarget, ACTION_TYPES, actionTypeOf, actionTypeLabel } from "./action-catalog.js?v=4.5.1";
+import { getUserIcons, iconLabel, normalizeUserIcon } from "./icon-library.js?v=4.5.1";
+import { iconUsage, migrateInlinePaths, newIconId, stripIconFromLibrary } from "./icon-store.js?v=4.5.1";
+import { SCHEME_LIMIT, newSchemeId, readSchemeImport, mergeSchemeLibrary, schemeExport } from "./scheme-store.js?v=4.5.1";
+import { qrLabel, qrPicker } from "./quick-replies.js?v=4.5.1";
+import { openIconPicker } from "./icon-picker.js?v=4.5.1";
+export const requiredServices = ['getButtonSettings', 'saveButtonSettings', 'refreshButtonLayout', 'getRadialConfig', 'saveRadialConfig', 'listShortcutActions', 'isShortcutActionAvailable', 'cancelRadial', 'createRadialView', 'loadFavoritesPreviewMode', 'saveFavoritesPreviewMode', 'loadIconLibrary', 'saveIconLibrary', 'onIconLibraryChange', 'iconLibraryStatus', 'loadSchemeLibrary', 'saveSchemeLibrary', 'getSchemeLibrary', 'onSchemeLibraryChange', 'schemeLibraryStatus'];
 const copy = value => JSON.parse(JSON.stringify(value));
 const element = (tag, className, text) => { const node = document.createElement(tag); if (className)
     node.className = className; if (text != null)
@@ -212,6 +213,19 @@ export function createFeature({ dependencies }) {
             renderAppearance();
             renderPreviews();
         }
+        function toolbarLayouts() {
+            return Array.from({ length: MAX_TOOLBARS }, (_, index) => dependencies.getButtonSettings(index));
+        }
+        function pickIcon(item, followLabel, onPick, title) {
+            openIconPicker({
+                host: dialog || container, current: item.iconId || '', appearance: appearance(mainMenu()), followLabel, title,
+                iconUsage: id => iconUsage(config, id, dependencies.getSchemeLibrary()) + toolbarLayouts().flat().filter(b => b.iconId === id).length,
+                saveIcons: list => dependencies.saveIconLibrary(list),
+                onApply: id => { if (id !== (item.iconId || '') || item.iconPath)
+                    onPick(id); },
+                onIconDeleted: id => clearIconRefs(id),
+            });
+        }
         function iconRow(parent, item, followLabel, onPick) {
             const row = element('div', 'stcj-setting-row stcj-icon-row');
             const copyBox = element('span', 'stcj-setting-copy');
@@ -220,13 +234,7 @@ export function createFeature({ dependencies }) {
             const control = element('span', 'stcj-setting-control');
             const a = appearance(mainMenu());
             const current = item.iconPath ? __xT("82C1rG7RTbMXaP5QOJHiJsMk") : item.iconId ? (iconLabel(item.iconId) || item.iconId) : followLabel;
-            const open = button(control, '', () => openIconPicker({
-                host: dialog || container, current: item.iconId || '', appearance: a, followLabel,
-                iconUsage: id => iconUsage(config, id, dependencies.getSchemeLibrary()), saveIcons: list => dependencies.saveIconLibrary(list),
-                onApply: id => { if (id !== (item.iconId || '') || item.iconPath)
-                    onPick(id); },
-                onIconDeleted: id => clearIconRefs(id),
-            }), 'stcj-mini-btn stcj-icon-pick-btn');
+            const open = button(control, '', () => pickIcon(item, followLabel, onPick), 'stcj-mini-btn stcj-icon-pick-btn');
             const preview = element('span', 'stcj-icon-tile-preview is-small');
             preview.style.background = a.surface;
             preview.style.color = a.text;
@@ -243,6 +251,15 @@ export function createFeature({ dependencies }) {
             return open;
         }
         function clearIconRefs(id) {
+            toolbarLayouts().forEach((buttons, index) => {
+                if (!buttons.some(b => b.iconId === id))
+                    return;
+                for (const b of buttons)
+                    if (b.iconId === id)
+                        delete b.iconId;
+                dependencies.saveButtonSettings(buttons, index);
+            });
+            dependencies.refreshButtonLayout();
             const library = dependencies.getSchemeLibrary();
             if (stripIconFromLibrary(library, id))
                 dependencies.saveSchemeLibrary(library).catch(error => { status.textContent = `${__xT("KTHrVKzftcI-byNjPbqKRHlGBNvFuQJh")}${error.message || error}`; });
@@ -547,7 +564,7 @@ export function createFeature({ dependencies }) {
             }
             const scope = card(appearanceControls, __xT("Cq6dOXKJuhGHZC0LR3c"));
             menuPicker(scope, __xT("RcOOmdA3-A_zOhPm"));
-            themeSelect = field(scope, __xT("1RizShIheBqeVtaR"), { choices: [['host', __xT("xSaf3yp9aOV")], ['light', __xT("HsuufYhheRH")], ['dark', __xT("qzzxmviheRH")]], value: config.panelTheme, onChange: v => { config.panelTheme = v; syncPanelThemeUI(); save(undefined, { preview: false }); } });
+            themeSelect = field(scope, __xT("1RizShIheBqeVtaR"), { choices: [['host', __xT("xSaf3yp9aOV")], ['light', __xT("UwpB02452txjFD")], ['dark', __xT("I7lpfliheRH")]], value: config.panelTheme, onChange: v => { config.panelTheme = v; syncPanelThemeUI(); save(undefined, { preview: false }); } });
             if (menu.id !== 'main') {
                 field(scope, __xT("G2z84Zv2qhHDArzT"), { type: 'checkbox', value: !!menu.appearance, hint: __xT("B8rK1bBhIL_CXNEENsdK8-lefsN4YD"), onChange: v => { if (!beginAppearanceEdit(__xT("F7xSYoFkqktnUEL8jZk_Ww")))
                         return; menu.appearance = v ? copy(config.appearance) : null; save(); renderAppearance(); renderEditor(); } });
@@ -665,7 +682,7 @@ export function createFeature({ dependencies }) {
         }
         const actionPage = page('actions', __xT("5yOZmYVwN7XVBa"), __xT("2T9NHmxQfup9L53BQuwnLnNL12J5AIH6_e1lhuZK05qKJrcU8sAYyO8WXnH18VuVk2lVaEWje7u"));
         let editor;
-        const availableActions = () => dependencies.listShortcutActions().filter(action => dependencies.isShortcutActionAvailable(action));
+        const availableActions = () => dependencies.listShortcutActions().filter(action => action.type !== 'plugin' || dependencies.isShortcutActionAvailable(action));
         function renderCenterInspector() {
             const box = card(editor);
             box.dataset.centerInspector = 'true';
@@ -749,7 +766,8 @@ export function createFeature({ dependencies }) {
                 inspector.append(element('p', 'stcj-settings-note', __xT("YldcJ78hJTImxbBc-5DXTg2eiyGJZG-kKQwZ_z0eKpiWJctQGaE")));
             if (isSub)
                 button(inspector, __xT("68ym2-TBN7XVBa"), () => { subSlotIndex = -1; menuId = 'main'; renderEditor(); renderAppearance(); renderPreviews(); });
-            field(inspector, __xT("ymrXfJXg_2V"), { value: item.label, aria: __xT("ymrXfJXg_2V"), onChange: v => mutateSelected(__xT("GCWrDeCdFfBoYq0L"), selected => { selected.label = v || __xT("XEcUc9_x"); }) });
+            field(inspector, __xT("ymrXfJXg_2V"), { value: qrLabel(item), aria: __xT("ymrXfJXg_2V"), onChange: v => mutateSelected(__xT("GCWrDeCdFfBoYq0L"), selected => { selected.label = v || __xT("XEcUc9_x"); if (selected.action?.type === 'qr')
+                    selected.qrCustomLabel = !!v; }) });
             field(inspector, __xT("vvkQCcbXB7H0kIDt6ri10w"), { type: 'checkbox', value: !!item.showLabel, aria: __xT("vvkQCcbXB7H0kIDt6ri10w"), onChange: v => mutateSelected(v ? __xT("ZoGE4eCdFfBoYq0L") : __xT("LLsCzeCdFfBoYq0L"), selected => { selected.showLabel = v; }) });
             field(inspector, __xT("vvkQCcbXB7H0kIDt1ZRHgU"), { type: 'checkbox', value: item.showIcon !== false, aria: __xT("vvkQCcbXB7H0kIDt1ZRHgU"), onChange: v => mutateSelected(v ? __xT("ZoGE4eCdFfWsYPrI") : __xT("LLsCzeCdFfWsYPrI"), selected => { selected.showIcon = v; }) });
             iconRow(inspector, item, __xT("LLnGZWbQCCBjBm3fl9ASba"), iconId => mutateSelected(iconId ? __xT("GCWrDeCdFfWsYPrI") : __xT("Ho0oWktkq-ZsYPrI"), selected => { delete selected.iconPath; if (iconId)
@@ -762,21 +780,44 @@ export function createFeature({ dependencies }) {
                 const typeChoices = Object.entries(ACTION_TYPES).map(([id, t]) => [id, t.label]);
                 if (!typeChoices.some(c => c[0] === type))
                     typeChoices.push([type, `${type}${__xT("n63hyKhfh3qnBmuEMeCSba")}`]);
-                field(inspector, __xT("ymrXf-JZPHu"), { value: type, choices: typeChoices, onChange: v => mutateSelected(__xT("GCWrDeCdFf_esmZt"), selected => {
-                        const first = actions.find(a => a.type === v);
-                        if (v !== 'empty' && !first)
-                            throw new Error(__xT("gIDitLJK1LkBCCPH7mKEXtSWsCoQfC9EPCz9KJyX8WMRPD"));
-                        delete selected.action;
-                        if (first) {
-                            selected.action = { type: first.type, id: first.id };
-                            if (!selected.label || selected.label === __xT("XEcUc9_x"))
-                                selected.label = first.label;
-                            selected.showLabel = true;
+                const chooseQr = action => mutateSelected(__xT("VkvBWvRGHW1HYP4O"), selected => {
+                    const custom = selected.action?.type === 'qr' && selected.qrCustomLabel;
+                    selected.action = { type: 'qr', id: action.id };
+                    selected.qrCustomLabel = !!custom;
+                    if (!custom)
+                        selected.label = action.title;
+                    selected.showLabel = true;
+                });
+                const typeField = field(inspector, __xT("ymrXf-JZPHu"), { value: type, choices: typeChoices, onChange: v => {
+                        if (v === 'qr') {
+                            typeField.value = type;
+                            const picker = qrPicker(inspector, chooseQr);
+                            typeField.closest('.stcj-setting-row')?.after(picker);
+                            picker.open = true;
+                            picker.addEventListener('toggle', () => { if (!picker.open)
+                                picker.remove(); });
+                            return;
                         }
-                        else if (!selected.submenu)
-                            selected.showLabel = false;
-                    }) });
-                if (item.action) {
+                        mutateSelected(__xT("GCWrDeCdFf_esmZt"), selected => {
+                            delete selected.qrCustomLabel;
+                            const first = actions.find(a => a.type === v);
+                            if (v !== 'empty' && !first)
+                                throw new Error(__xT("gIDitLJK1LkBCCPH7mKEXtSWsCoQfC9EPCz9KJyX8WMRPD"));
+                            const previous = actions.find(a => a.type === selected.action?.type && a.id === selected.action?.id);
+                            delete selected.action;
+                            if (first) {
+                                selected.action = { type: first.type, id: first.id };
+                                if (!selected.label || selected.label === __xT("XEcUc9_x") || selected.label === previous?.label)
+                                    selected.label = first.label;
+                                selected.showLabel = true;
+                            }
+                            else if (!selected.submenu)
+                                selected.showLabel = false;
+                        });
+                    } });
+                if (item.action?.type === 'qr')
+                    qrPicker(inspector, chooseQr, item.action.id);
+                else if (item.action) {
                     const choices = actions.filter(a => a.type === item.action.type).map(a => [`${a.type}:${a.id}`, a.label]), selected = `${item.action.type}:${item.action.id}`;
                     if (!choices.some(c => c[0] === selected))
                         choices.push([selected, __xT("Jv6oyfJvWby2qopkP2QqNsMk")]);
@@ -1040,18 +1081,18 @@ export function createFeature({ dependencies }) {
         }
         const about = page('about', __xT("iA2wtrgA6hUNXODDkML"), __xT("mWKnXjV_BUq3Qm_R36O3wcVKksYqaPsFoOga_d8HrEhFhVBYXM715FBw56k-Nb4RKefzEzmaJco5FG9yWBcXk3ACPlNuITnHYisveI1-m5L1eB4tmzqCUG6OC2vecWpSKMyy1KGDPU1dqw"));
         function buildAbout() {
-            const notes = card(about, __xT("F2m2DHlb715YR63G"), __xT("TtRKNQ5tY9QFSYs1kA9ug9XqqLqz6gu4vvB_UuLSIEakP7lXX7F4QIbYLe_sZRyTW1xxS0GJxrZtBW0SwvtR-P_ZI25XS-81-6dZ8TALJslvBZj0BIw5TftBmw3J9QR_Trv2O4G1D_AXMRqgNTZNMyIB7HxkP0lQeADEp9u7cmRNppIg7du"));
-            notes.append(element('p', '', __xT("_HuVwYvUNHCbZaLhQLc3wRFcOrmcOrBgT4CF2Z8BTlifRw-FkjMA9kxfik9YaTbJs2IaJkJBGoCsYJo-U7MxJ-E_VW1i-2Oxfc5RHY2xqY0AJvxrj89RN_dqbNN6Z0_USJgk1PynkDrdqw")));
+            const notes = card(about, __xT("F2m2DHlb715YR63G"), __xT("ujuDBaKoIUsUPnKQirrolNOb6GAhaIQx3ToG2wQIOMH3_Mvr4LhI0NXP5iL8v4Nyo1abWgAiYjepNEnr5c__JqEysum5fgZ6AlE_UPEQHPyzvRgMFLaW64eXwwPVxutlQGL7zhDeCTM-WPa-bm5G9O_js8Ez_3yYPJ65FD0qI0jrS-BKg2imjR6J_VsSAhKSbdyxzje5YmqcZE6WV369rN7Aw_6zj8YRdDNPkdGgSjxKBD"));
+            notes.append(element('p', '', __xT("fqYvv0Ld0mJVw873aB4k0XU7IgdEAVLTfAQiAMb6HlnToNbtqrdk0om5IoBgKD493-OtYJtGexLevcL4G5LUcbpOZgjQNy1tc-_bE0NS4fWqFFewZ8Nlneer9q-NohoRUOEgulZlDNvGIXbk7es")));
             const credits = card(about, __xT("P49btvh3IrksqDaiZo7u3BDU"), __xT("57P3KATVXAKMURnEc5JCauulMZVo8gb6ETeSe2EINKFjzfJEvFzPJATQaFCkBH5ZDkXjAiVdyW1xcHGpaVnZLQ5Ba1OtcHjF_0NV-W2eeIeLuNnlOuMB_trd0-WIH6nfqHT"));
             credits.append(element('p', '', __xT("nQ2jfA_ERSo9r-O5VOWulnveGYDDctIAz_uI-VBwpL4Oi1ehRErt1zeRjZSjsaNRBjhzZjSiHTd2Z7RK86n7k3WUtnAsqE7kwNYWq0Ki5xmfo33AApBawQ2WFnwtv2t1cfCyb2w7XMNx6hsKoFWHV-5sziWplp0tGWcx7qJr4hUQQSSsVlLLnnPMXIqw3e6YdaAREs98lu0C3o5-qRIfirsEakGhXRk4WE_dqJ-ebtwCPxRVjFFxQ9ZfVpFLGKZX6AB1EpvIuAodeOKS1iR883H24Wd6VnmiEmNmaMAdz61Ag-XqoHrU7C4cMNvGIjprZtdBZoDZBn-EO25LwP7w_gUuYbBxwlREqcMGs_g1vWUzgngdzyqHa2qI_ARhpmXMtE4-0BG_MaW8ZZ-mLY4Fa29BhbGCKeJ0fU5YRgLrFYyNMH44le79MEhDF6U")));
-            for (const [name, href] of [[__xT("eYuPxPv0511Z4jBeWKDZHp24ImuAc9uZ"), 'https://github.com/SoftBlack42/StarPie'], [__xT("TzlPt3pGC-yRgepbghr6hRPYEtUCfw"), 'https://github.com/qianzhuowo/ST-Chat-Jumper'], [__xT("l5ioEpdknpb5-G3oQdcQqTgi"), 'https://github.com/qiyuebuyuan1993/ST-Chat-Jumper/releases/tag/v4.4.2']]) {
+            for (const [name, href] of [[__xT("eYuPxPv0511Z4jBeWKDZHp24ImuAc9uZ"), 'https://github.com/SoftBlack42/StarPie'], [__xT("TzlPt3pGC-yRgepbghr6hRPYEtUCfw"), 'https://github.com/qianzhuowo/ST-Chat-Jumper'], [__xT("l5ioEpdknpb5-G3oQdcQqTgi"), 'https://github.com/qiyuebuyuan1993/ST-Chat-Jumper/releases/tag/v4.5.1']]) {
                 const link = element('a', '', name);
                 link.href = href;
                 link.target = '_blank';
                 link.rel = 'noopener noreferrer';
                 credits.append(link, document.createTextNode(__xT("EQTl2SLn")));
             }
-            card(about, __xT("ymrXfwxnVsw"), __xT("i1vU5OISeHNksw8uibQSJJiM9A7YlI8I9vDHfM5bKV8hybHlNcpFFX1b-jzsLBntUtbPBdlQQks5P1DUFCcNVU"));
+            card(about, __xT("ymrXfwxnVsw"), __xT("FH5_BK5-BKmO178KGpEyzOwxOapzNf2GDLGVtUhq9_mIdMKKDpWaBMq1HjnXaoeVj8Uy594dCbLmDgcQhRvjzoQn3USdTFy98mmvjnQLezAcKuut3QZP3ucuVre1NlUQC2vfzAr8"));
             const favorites = card(about, __xT("hkUGofADqRR-58BzrbUA9a"));
             field(favorites, __xT("8oVCzrkE5-MrXyWb"), { value: dependencies.loadFavoritesPreviewMode(), choices: [['swipe_default', __xT("1guMBxvm6NV")], ['swipe_html', __xT("aOfkv32r1dhLByDCaJU")], ['star_main', __xT("zAIl9TKlxNTwfw")]], onChange: v => dependencies.saveFavoritesPreviewMode(v) });
         }
@@ -1106,6 +1147,8 @@ export function createFeature({ dependencies }) {
             if (!mounted)
                 return;
             pausePreviews();
+            if (!activePage && id)
+                Object.assign(config, dependencies.getRadialConfig());
             activePage = id;
             if (visible('triggers')) {
                 if (!triggerFields.length)
@@ -1126,7 +1169,7 @@ export function createFeature({ dependencies }) {
                 previews.forEach(p => { if (visible(p.pageId))
                     observer?.observe(p.canvas); });
             }
-            if (visible('actions') || visible('appearance') || visible('schemes'))
+            if (visible('actions') || visible('appearance') || visible('schemes') || visible('toolbar'))
                 loadLibraries();
         }
         detachObserver = () => { mounted = false; pausePreviews(); offIcons?.(); offSchemes(); };
@@ -1151,7 +1194,7 @@ export function createFeature({ dependencies }) {
             });
             return slots;
         };
-        return activate;
+        return { activate, pickIcon };
     }
     return { mountRadialSettings, destroyRadialSettings };
 }

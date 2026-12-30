@@ -1,9 +1,9 @@
-import { T as __xT } from "./textTable.js?v=4.4.2";
-import * as constants from "./constants.js?v=4.4.2";
+import { T as __xT } from "./textTable.js?v=4.5.1";
+import * as constants from "./constants.js?v=4.5.1";
 export const requiredServices = [
     "addFavorite",
     "applyFavoritePanelPosition",
-    "captureWindowScroll",
+    "getMessageElement",
     "closeFavoriteQuickMenu",
     "ensureFavoriteResolved",
     "formatFloorLabel",
@@ -14,8 +14,8 @@ export const requiredServices = [
     "listenChatSurface",
     "removeFavoriteById",
     "resolveFavoriteTarget",
-    "restoreWindowScrollStable",
-    "scrollMessageInChat",
+    "jumpToMessage",
+    "scheduleNavigationRender",
     "showFloorRange",
     "showHostDialog",
     "styleChatFrames",
@@ -60,26 +60,7 @@ export function createFeature({ state, dependencies }) {
             dependencies.toastInfo(__xT("8oVCzs-l8q79bP2f"));
         return removed;
     }
-    async function jumpToFavoriteItemFromRecentList(item) {
-        if (!item)
-            return false;
-        const resolution = dependencies.ensureFavoriteResolved(item, dependencies.resolveFavoriteTarget(item));
-        if (!resolution?.message || resolution.status === 'missing') {
-            dependencies.toastWarn(__xT("Yv5DOCLy5FfcAl6Myik74owTdxNakjlSPqFDIzCbXwUbbvLwmspZUD"));
-            return false;
-        }
-        const existingEl = document.querySelector(`#chat .mes[mesid="${resolution.mesId}"]`);
-        if (!existingEl) {
-            return jumpToFavoriteItem(item, 'start');
-        }
-        const targetEl = document.querySelector(`#chat .mes[mesid="${resolution.mesId}"]`) || existingEl;
-        const winPos = dependencies.captureWindowScroll();
-        dependencies.scrollMessageInChat(targetEl, 'start', 'instant');
-        dependencies.restoreWindowScrollStable(winPos);
-        return true;
-    }
     async function jumpToFavoriteItem(item, block = 'start') {
-        void block;
         if (!item)
             return false;
         const resolution = dependencies.ensureFavoriteResolved(item, dependencies.resolveFavoriteTarget(item));
@@ -87,10 +68,13 @@ export function createFeature({ state, dependencies }) {
             dependencies.toastWarn(__xT("Yv5DOCLy5FfcAl6Myik74owTdxNakjlSPqFDIzCbXwUbbvLwmspZUD"));
             return false;
         }
-        const jumped = await dependencies.showFloorRange(String(resolution.mesId));
-        if (!jumped)
-            return false;
-        return true;
+        if (dependencies.getMessageElement(resolution.mesId)) {
+            const jumped = await dependencies.jumpToMessage(resolution.mesId, block);
+            if (jumped)
+                dependencies.scheduleNavigationRender(resolution.mesId);
+            return jumped;
+        }
+        return dependencies.showFloorRange(String(resolution.mesId));
     }
     function setFavPanelOpen(open, index = 0) {
         state.favorites.favPanelOpen = !!open;
@@ -178,13 +162,20 @@ export function createFeature({ state, dependencies }) {
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation?.();
-        const saved = dependencies.addFavorite(mesId);
-        if (root)
-            dependencies.updateFavoritesUI(root);
+        const saved = saveFloorFavorite(mesId);
         suppressNextChatClick();
         setPinMode(false);
-        if (await saved)
+        await saved;
+    }
+    async function saveFloorFavorite(mesId) {
+        const saved = dependencies.addFavorite(mesId);
+        const root = document.getElementById(constants.ROOT_ID);
+        if (root)
+            dependencies.updateFavoritesUI(root);
+        const ok = await saved;
+        if (ok)
             dependencies.toastSuccess(`${__xT("NobTgtIdgbq")}${dependencies.formatFloorLabel(mesId)}`);
+        return ok;
     }
     function onPinClickCapture({ event: e, target }) {
         const mesEl = target?.closest?.('#chat .mes[mesid]');
@@ -248,5 +239,5 @@ export function createFeature({ state, dependencies }) {
         state.favorites.detachPinListeners = null;
         detach?.();
     }
-    return { promptFavoriteNote, confirmFavoriteDelete, editFavoriteNoteById, deleteFavoriteByIdWithConfirm, jumpToFavoriteItemFromRecentList, jumpToFavoriteItem, setFavPanelOpen, setPinMode, togglePinMode, bindRootOutsideClose, attachPinPickListeners, detachPinPickListeners };
+    return { saveFloorFavorite, promptFavoriteNote, confirmFavoriteDelete, editFavoriteNoteById, deleteFavoriteByIdWithConfirm, jumpToFavoriteItem, setFavPanelOpen, setPinMode, togglePinMode, bindRootOutsideClose, attachPinPickListeners, detachPinPickListeners };
 }

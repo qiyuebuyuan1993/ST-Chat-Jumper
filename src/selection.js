@@ -1,5 +1,5 @@
-import { R as __xR } from "./textTable.js?v=4.4.2";
-import * as constants from "./constants.js?v=4.4.2";
+import { R as __xR } from "./textTable.js?v=4.5.1";
+import * as constants from "./constants.js?v=4.5.1";
 export const requiredServices = [
     "clamp",
     "getCurrentChatId",
@@ -41,6 +41,16 @@ export function createFeature({ state, dependencies }) {
     }
     const MESSAGE = '#chat .mes[mesid]';
     const CONTROL = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]';
+    function captureFloorTarget(mesEl, selectionCtx = null, frame = null, container = null) {
+        const id = mesEl?.getAttribute('mesid');
+        if (!/^(0|[1-9]\d*)$/.test(id))
+            return null;
+        const mesId = Number(id);
+        const message = dependencies.getHostContext()?.chat?.[mesId];
+        return { mesEl, mesId, selectionCtx,
+            source: { chatId: dependencies.getCurrentChatId(), message, text: message?.mes, swipe: message?.swipe_id, frame, container },
+        };
+    }
     function getSelectionInfo() {
         try {
             const active = document.activeElement;
@@ -60,19 +70,13 @@ export function createFeature({ state, dependencies }) {
             if (el?.closest(CONTROL) || el?.closest('button'))
                 return null;
             const mesEl = (frame || el)?.closest(MESSAGE);
-            const id = mesEl?.getAttribute('mesid');
-            if (!id || !/^\d+$/.test(id))
+            if (!mesEl)
                 return null;
-            const mesId = Number(id);
             const container = frame ? doc.body : dependencies.getMessageTextContainer(mesEl);
             const selectionCtx = getSelectionContextInElement(container, { win, doc });
             if (!selectionCtx?.selectedText.trim())
                 return null;
-            const message = dependencies.getHostContext()?.chat?.[mesId];
-            return {
-                mesEl, mesId, selectionCtx,
-                source: { chatId: dependencies.getCurrentChatId(), message, text: message?.mes, swipe: message?.swipe_id, frame, container },
-            };
+            return captureFloorTarget(mesEl, selectionCtx, frame, container);
         }
         catch {
             return null;
@@ -85,6 +89,8 @@ export function createFeature({ state, dependencies }) {
                 dependencies.getMessageElement(mesId) !== mesEl || dependencies.getHostContext()?.chat?.[mesId] !== message ||
                 message?.mes !== source.text || message?.swipe_id !== source.swipe)
                 return false;
+            if (!selectionCtx)
+                return !!message;
             if (frame) {
                 if (frame.closest(MESSAGE) !== mesEl || frame.contentDocument?.body !== container)
                     return false;
@@ -110,7 +116,7 @@ export function createFeature({ state, dependencies }) {
         let lastWasSpace = false;
         for (let i = 0; i < text.length; i++) {
             let ch = text[i];
-            if (ch === '\r')
+            if (ch === '\r' || (opts.compact && /[\s\u200b\ufeff]/.test(ch)))
                 continue;
             if (opts.ignoreHtmlTags && ch === '<') {
                 const close = text.indexOf('>', i + 1);
@@ -174,7 +180,7 @@ export function createFeature({ state, dependencies }) {
                 }
             }
             if (/\s/.test(ch)) {
-                if (lastWasSpace)
+                if (opts.compact || lastWasSpace)
                     continue;
                 ch = ' ';
                 lastWasSpace = true;
@@ -184,9 +190,57 @@ export function createFeature({ state, dependencies }) {
             }
             const lower = ch.toLowerCase();
             out += lower;
-            map.push(i);
+            for (let j = 0; j < lower.length; j++)
+                map.push(i);
         }
         return { norm: out, map };
+    }
+    function locateUniqueSelection(raw, { displayText, start, end, selectedText }, patterns) {
+        if (typeof raw !== 'string' || !selectedText || start < 0 || end > displayText.length ||
+            displayText.slice(start, end) !== selectedText)
+            return null;
+        const source = normalizeAndMap(raw, { ignoreHtmlTags: true, treatBrAsNewline: false, compact: true });
+        const visible = normalizeAndMap(displayText, { compact: true });
+        const exact = source.norm === visible.norm;
+        const ranges = [];
+        let pos = 0;
+        for (let i = start; i < end;) {
+            const token = patterns.find(p => i + p.length <= end && displayText.startsWith(p, i));
+            if (!token) {
+                i++;
+                continue;
+            }
+            while (pos < visible.map.length && visible.map[pos] < i)
+                pos++;
+            if (visible.map[pos] !== i)
+                return null;
+            const offset = exact ? pos : anchoredOffset(source.norm, visible.norm, pos, token.length);
+            const from = source.map[offset];
+            if (from == null || !raw.startsWith(token, from) || from < (ranges.at(-1)?.end ?? 0))
+                return null;
+            ranges.push({ start: from, end: from + token.length });
+            i += token.length;
+        }
+        return ranges;
+    }
+    function anchoredOffset(source, visible, pos, size) {
+        let result = -1;
+        for (const width of [32, 16, 8, 4, 2]) {
+            for (const [left, right] of [[width, width], [width, 0], [0, width]]) {
+                const begin = Math.max(0, pos - left);
+                const phrase = visible.slice(begin, pos + size + right);
+                if (phrase.length < size + 2 || visible.indexOf(phrase) !== visible.lastIndexOf(phrase))
+                    continue;
+                const hit = source.indexOf(phrase);
+                if (hit < 0 || hit !== source.lastIndexOf(phrase))
+                    continue;
+                const offset = hit + pos - begin;
+                if (result !== -1 && result !== offset)
+                    return -1;
+                result = offset;
+            }
+        }
+        return result;
     }
     function commonSuffixLen(a, b) {
         const n = Math.min(a.length, b.length);
@@ -358,5 +412,5 @@ export function createFeature({ state, dependencies }) {
         }
         return best;
     }
-    return { getSelectionContextInElement, getSelectionInfo, isSelectionCurrent, normalizeAndMap, commonSuffixLen, commonPrefixLen, findBestMatchInEditor, computeMatchWithFallbacks, pickBetterMatch, mapMatchToTextarea, computeBestMatchForTextarea };
+    return { captureFloorTarget, getSelectionContextInElement, getSelectionInfo, isSelectionCurrent, locateUniqueSelection, normalizeAndMap, commonSuffixLen, commonPrefixLen, findBestMatchInEditor, computeMatchWithFallbacks, pickBetterMatch, mapMatchToTextarea, computeBestMatchForTextarea };
 }

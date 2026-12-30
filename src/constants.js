@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=4.4.2";
+import { T as __xT } from "./textTable.js?v=4.5.1";
 export const PLUGIN_NS = 'stcj';
 export const ROOT_ID = 'stcj-root';
 export const STORAGE_KEY = 'st_chat_jumper_settings_v1';
@@ -66,6 +66,7 @@ export const CONFIGURABLE_BUTTONS = [
     { id: 'swipePreview', label: __xT("wj523rNN9VkYzihvPUG4cRsV5JF_ydQT05P-c4FM6lvCGn08z2TzL4L9tUU"), defaultEnabled: false, order: 17 },
     { id: 'openRadial', label: __xT("MmNH2aAE42c"), toolbarOnly: true, defaultEnabled: false, order: 18 },
     { id: 'confirmReroll', label: __xT("JCnSi7-vQnYXaowF1vRnQHMk"), defaultEnabled: false, order: 19 },
+    { id: 'render', label: __xT("uoHjD6_dXhCtkIzt"), defaultEnabled: false, order: 20 },
 ];
 export const FAVORITES_METADATA_KEY = 'stcjFavorites';
 export const FAVORITES_SAVE_DEBOUNCE = 120;

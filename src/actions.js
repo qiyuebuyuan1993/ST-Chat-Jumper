@@ -1,5 +1,7 @@
-import * as constants from "./constants.js?v=4.4.2";
+import { renderMessageBlocks } from "./render-message.js?v=4.5.1";
+import * as constants from "./constants.js?v=4.5.1";
 export const requiredServices = [
+    "getHostContext", "toastInfo",
     "alignCurrentMessage",
     "getAnchorMesId",
     "getLastMessageId",
@@ -17,12 +19,14 @@ export const requiredServices = [
     "toggleCollapse",
     "toggleOrientation",
     "toggleOutline",
-    "togglePinMode"
+    "saveFloorFavorite", "togglePinMode"
 ];
 export function createFeature({ state, dependencies }) {
     async function handleAction(action, { index = 0, selectionInfo } = {}) {
-        const lastId = ['recent1', 'recent2', 'recent3'].includes(action) ? dependencies.getLastMessageId() : 0;
+        const lastId = ['recent1', 'recent2', 'recent3'].includes(action) ? dependencies.getLastMessageId() : null;
         switch (action) {
+            case 'render':
+                return renderMessageBlocks(dependencies.getHostContext(), selectionInfo, dependencies.toastInfo);
             case 'recent3':
                 return dependencies.jumpToMessage(lastId - 2, 'start');
             case 'recent2':
@@ -54,6 +58,8 @@ export function createFeature({ state, dependencies }) {
                 dependencies.toggleOrientation(index);
                 return;
             case 'togglePin':
+                if (selectionInfo)
+                    return dependencies.saveFloorFavorite(selectionInfo.mesId);
                 dependencies.togglePinMode(index);
                 return;
             case 'openFavoritesManager':
@@ -71,9 +77,9 @@ export function createFeature({ state, dependencies }) {
                 return dependencies.jumpToMessage(anchor + 1, 'start');
             }
             case 'currentHead':
-                return dependencies.alignCurrentMessage('start');
+                return dependencies.alignCurrentMessage('start', selectionInfo?.mesEl);
             case 'currentTail':
-                return dependencies.alignCurrentMessage('end');
+                return dependencies.alignCurrentMessage('end', selectionInfo?.mesEl);
             case 'currentFloor':
                 return;
             case 'toggleOutline':

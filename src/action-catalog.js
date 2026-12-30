@@ -1,13 +1,14 @@
-import { T as __xT } from "./textTable.js?v=4.4.2";
-import { ICONS, MAX_TOOLBARS } from "./constants.js?v=4.4.2";
+import { T as __xT } from "./textTable.js?v=4.5.1";
+import { ICONS, MAX_TOOLBARS } from "./constants.js?v=4.5.1";
 export const ACTION_CATALOG = Object.freeze([
     { id: 'prev', label: __xT("dXxilyjs"), icon: 'chevronUp' },
     { id: 'next', label: __xT("dxxilyjs"), icon: 'chevronDown' },
     { id: 'recent1', label: __xT("VBcXyPjs"), icon: ['num', 1] },
     { id: 'recent2', label: __xT("JP6LBUEjPudTjw"), icon: ['num', 2] },
     { id: 'recent3', label: __xT("JP6LBUEjPBdTjw"), icon: ['num', 3] },
-    { id: 'quickEdit', label: __xT("_Ha7yD"), icon: 'pencil' },
-    { id: 'quickDelete', label: __xT("03teQTt-sLc"), icon: 'trash' },
+    { id: 'render', floorTarget: true, label: __xT("uoHjD6_dXhCtkIzt"), icon: 'eye' },
+    { id: 'quickEdit', floorTarget: true, label: __xT("_Ha7yD"), icon: 'pencil' },
+    { id: 'quickDelete', floorTarget: true, label: __xT("03teQTt-sLc"), icon: 'trash' },
     { id: 'quickPage', label: __xT("17zZIRa5TGezRQZ9rEjSba"), icon: 'fastForward' },
     { id: 'confirmReroll', label: __xT("JCnSi7-vQnYXaowF1vRnQHMk"), icon: 'restore' },
     { id: 'quickPageLeft', label: __xT("zADAeDya-1XqBI3usXT"), icon: 'fastBackward' },
@@ -15,14 +16,14 @@ export const ACTION_CATALOG = Object.freeze([
     { id: 'rangePrev', label: __xT("zwPpQFLwZzi_7U"), icon: 'chevronLeft' },
     { id: 'rangeNext', label: __xT("zwPpQFwwZzi_7U"), icon: 'chevronRight' },
     { id: 'resetRange', label: __xT("pcd1zR9wBLO"), icon: 'restore' },
-    { id: 'currentHead', label: __xT("HD-NHAuEb7DamU"), icon: 'head' },
-    { id: 'currentTail', label: __xT("HD-NHAuEaCOamU"), icon: 'tail' },
+    { id: 'currentHead', floorTarget: true, label: __xT("HD-NHAuEb7DamU"), icon: 'head' },
+    { id: 'currentTail', floorTarget: true, label: __xT("HD-NHAuEaCOamU"), icon: 'tail' },
     { id: 'currentFloor', label: __xT("THho_av8juFCUuri"), icon: 'hash', live: 'floor' },
     { id: 'toggleOutline', label: __xT("Mz6w7TS28tz"), icon: 'outline' },
-    { id: 'swipePreview', label: __xT("wj523rNN9VkYzihvPUG4cRsV5JF_ydQT05P-c4FM6lvCGn08z2TzL4L9tUU"), icon: 'layers', requires: 'swipePreviewer' },
+    { id: 'swipePreview', floorTarget: true, label: __xT("wj523rNN9VkYzihvPUG4cRsV5JF_ydQT05P-c4FM6lvCGn08z2TzL4L9tUU"), icon: 'layers', requires: 'swipePreviewer' },
     { id: 'toggleCollapse', defaultTarget: 0, label: __xT("m0vbBDAxQlKzHa"), icon: 'minus' },
     { id: 'toggleOrientation', defaultTarget: 0, label: __xT("H9OpvFKREPgOoGWP2cH"), icon: 'horizontal' },
-    { id: 'togglePin', label: __xT("5ldmQjFSFjO"), icon: 'pin' },
+    { id: 'togglePin', floorTarget: true, label: __xT("5ldmQjFSFjO"), icon: 'pin' },
     { id: 'toggleFavPanel', label: __xT("vz7y_NFSFjO"), icon: 'note', run: 'openFavoritesManager' },
     { id: 'openFavoritesManager', label: __xT("Tc-fWuicwta"), icon: 'folder' },
     { id: 'toggleToolbar', label: __xT("5jEGogWcnmsgeuc6ouzXLa"), icon: 'eyeOff', defaultTarget: 'all' },
@@ -37,6 +38,9 @@ export function toolbarTarget(ref) {
 export const ACTION_TYPES = Object.freeze({
     empty: { label: __xT("2eEJXAjh") },
     plugin: { label: __xT("fclTfE2-d7q") },
+    external: { label: __xT("fbwEq7zo8klM2U") },
+    qr: { label: __xT("StATUHxhdFhSrlbRwxJgs2RR") },
+    script: { label: __xT("Bft17dzwCOyOSa") },
 });
 export function actionTypeOf(item) {
     if (item?.action)

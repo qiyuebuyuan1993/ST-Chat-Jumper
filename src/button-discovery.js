@@ -1,174 +1,173 @@
-import { T as __xT } from "./textTable.js?v=4.4.2";
-import { readArtwork } from "./button-icons.js?v=4.4.2";
+import { T as __xT } from "./textTable.js?v=4.5.1";
 const areas = {
-    floor: [__xT("w1mPXyjs"), '.mes_button,button,[role="button"]'],
     extensionsMenu: [__xT("8d6xCD"), '.list-group-item,button,[role="button"],.menu_button'],
     'top-settings-holder': [__xT("RSh5tw"), '.drawer-toggle'],
-    'qr--bar': [__xT("03ojJmYN9sV"), '.qr--button'],
-    'qr--popout': [__xT("03ojJmYN9sV"), '.qr--button'],
     extensions_settings: [__xT("Psr57_Asktq"), '.inline-drawer-toggle,.inline-drawer-header'],
     extensions_settings2: [__xT("Psr57_Asktq"), '.inline-drawer-toggle,.inline-drawer-header'],
+    floor: [__xT("Kl3kKw"), '.mes_button,button,[role="button"]'],
+    floating: [__xT("PvcDOa"), 'button,[role="button"],.interactable,.menu_button,[id*="float" i],[id*="launcher" i],[id*="fab" i]'],
 };
-const floating = 'button,[role="button"],.interactable,.menu_button,[id*="float" i],[id*="launcher" i],[id*="fab" i],[id*="orb" i]';
-const avoid = '#stcj-root,#stcj-settings-window,#stcj-settings-panel,#stcj-radial,[id^="stcj-"],.mes_text,.mes_reasoning,.mes_reasoning_content,.mes_edit_buttons,[contenteditable="true"],a[href],#send_but,#send_textarea,.swipe_right,.swipe_left,.extraMesButtonsHint';
-const bar = '.mes_buttons,.mes-buttons,.mes_footer,.rbt-mes-actions,.extraMesButtons,[role="toolbar"],.ch_name';
-const clean = s => typeof s === 'string' ? s.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
-const safe = el => el instanceof HTMLElement && !el.closest(avoid) && !el.matches('input,textarea,select,button[type="submit"],button[type="reset"]') && !(el.form && el.type === 'submit');
-const enabled = el => el?.isConnected && !el.closest('[disabled],[aria-disabled="true"],[data-running="1"],.disabled,[inert]');
-const known = [
-    ['ext-tuiqiao-lens', 'button[data-tuiqiao-floor],button.tq-floor-lens'],
-    ['ext-baibai-tag', '.bbi-tag-action'],
-    ['ext-baibai', '#bbi-menu-item,#bbi-topbar-button'],
-    ['ext-tuiqiao', '#tuiqiao-wand,#tuiqiao-open,#tuiqiao-gate'],
-];
-function onRow(el, row) {
-    return safe(el) && el.closest('.mes') === row && (el.closest(bar)?.closest('.mes') === row || el.matches('button[data-tuiqiao-floor="bottom"]'));
-}
-export function floorControl(id, row) {
-    if (!row || row.matches('[is_user="true"],[data-is-user="true"]'))
+const exclude = '[id^="stcj-"],.stcj-bar,.stcj-settings-launcher,.mes_text,.mes_reasoning,.mes_reasoning_content,.mes_edit_buttons,[contenteditable="true"],a[href],form button:not([type="button"]),input,textarea,select,button[type="submit"],button[type="reset"],#send_but,#send_textarea,.swipe_right,.swipe_left,.extraMesButtonsHint,.sd_message_gen,[id^="qr--"],.qr--button';
+const controls = '.mes_buttons,.mes-buttons,.mes_footer,.rbt-mes-actions,.extraMesButtons,[role="toolbar"],.ch_name';
+const token = /^[a-z][\w.:-]{1,119}$/i;
+const clean = text => (text || '').trim().replace(/\s+/g, ' ').slice(0, 70);
+function describe(el, scope, root) {
+    if (!(el instanceof HTMLElement) || el.closest(exclude) || (el.form && el.type === 'submit'))
         return null;
-    const selector = known.find(([key]) => key === id)?.[1];
-    if (!selector)
-        return null;
-    const targets = [...row.querySelectorAll(selector)].filter(el => onRow(el, row) &&
-        (id !== 'ext-tuiqiao-lens' || !el.dataset.index || el.dataset.index === row.getAttribute('mesid')));
-    const top = targets.filter(el => el.dataset.tuiqiaoFloor !== 'bottom');
-    return top.length === 1 ? top[0] : targets.length === 1 ? targets[0] : null;
-}
-function describe(el, scope) {
-    if (!safe(el) || known.some(([, selector]) => el.closest(selector)))
-        return null;
-    const qr = scope.startsWith('qr--');
-    const name = qr ? clean(el.querySelector('.qr--button-label')?.textContent ?? el.textContent) :
-        clean(el.getAttribute('aria-label') || el.title || el.querySelector('.drawer-icon')?.title || el.textContent);
     let key;
     if (scope === 'floor') {
-        if (el.matches('.sd_message_gen'))
+        if (el.closest('.mes') !== root || (!el.closest(controls) && !el.matches('button[data-tuiqiao-floor]')))
             return null;
-        if ([...el.classList].some(s => /^mes_/.test(s) && s !== 'mes_button'))
+        if ([...el.classList].some(c => c.startsWith('mes_') && c !== 'mes_button'))
             return null;
-        const cls = [...el.classList].find(s => /^[a-z][\w]*[-_][\w-]+$/i.test(s) && !/^(fa-|mes_|menu_|stcj-|text_|icon-)/i.test(s));
-        if (el.dataset.action && /^[a-z][\w-]*$/i.test(el.dataset.action))
+        const cls = [...el.classList].find(c => /^[a-z][\w]*[-_][\w-]+$/i.test(c) && !/^(fa-|mes_|menu_|stcj-|text_|icon-|btn-|flex-|justify-|align-)/i.test(c));
+        if (el.dataset.tuiqiaoFloor)
+            key = 'lens:' + el.dataset.tuiqiaoFloor;
+        else if (token.test(el.dataset.action || ''))
             key = 'action:' + el.dataset.action;
         else if (cls)
             key = 'class:' + cls;
     }
-    else if (qr) {
-        if (name)
-            key = 'label:' + name;
-    }
-    else if (el.id)
-        key = 'id:' + el.id;
     else {
-        const owner = el.parentElement?.closest('[id]')?.id;
-        if (owner && owner !== scope && !owner.includes(':'))
-            key = 'owner:' + owner + ':' + name;
-        else if (name && scope !== 'manual')
-            key = 'label:' + name;
+        if (el.closest('#chat,.mes,#message_template'))
+            return null;
+        if (scope === 'floating') {
+            if (!token.test(el.id) || el.closest('#top-settings-holder,#extensionsMenu,#extensions_settings,#extensions_settings2,#send_form'))
+                return null;
+            if (!['fixed', 'absolute'].includes(getComputedStyle(el).position) && !/float|launcher|fab|orb/i.test(el.id))
+                return null;
+        }
+        if (token.test(el.id))
+            key = 'id:' + el.id;
+        else {
+            const owner = el.parentElement?.closest('[id]');
+            if (owner && owner !== root && root.contains(owner) && token.test(owner.id))
+                key = 'owner:' + owner.id;
+        }
     }
-    if (!key || key.length > 160)
+    if (!key || !validIdentity({ scope, key }))
         return null;
-    return { scope, key, label: (name || key.split(':')[1]).slice(0, 40), group: areas[scope]?.[0] || __xT("Yz5uNah9vHB") };
+    const label = clean(el.getAttribute('aria-label') || el.title || el.querySelector('.drawer-icon')?.title || el.textContent) || key.slice(key.indexOf(':') + 1);
+    const glyph = el.matches('.fa-solid,.fa-regular,.fa-brands') ? el : el.querySelector('.fa-solid,.fa-regular,.fa-brands');
+    const icon = glyph && [...glyph.classList].find(c => /^fa-[a-z0-9-]+$/.test(c) && !/^fa-(solid|regular|brands|fw|sm|lg|xs|spin)$/.test(c));
+    return { scope, key, label: `${areas[scope][0]}${__xT("EQTl2SLn")}${label}`, icon: icon || 'fa-puzzle-piece' };
 }
-function candidates(scope, row) {
-    const root = scope === 'floor' ? row : document.getElementById(scope);
+export function validIdentity({ scope, key }) {
+    if (!Object.hasOwn(areas, scope) || typeof key !== 'string')
+        return false;
+    const split = key.indexOf(':');
+    const kind = key.slice(0, split);
+    const value = key.slice(split + 1);
+    if (scope === 'floor')
+        return ['lens', 'action', 'class'].includes(kind) && /^[\w.:-]{1,120}$/.test(value);
+    return (kind === 'id' || (scope !== 'floating' && kind === 'owner')) && token.test(value);
+}
+function candidates(scope, row, key) {
+    if (!Object.hasOwn(areas, scope))
+        return new Map();
+    const root = scope === 'floor' ? row : scope === 'floating' ? document.body : document.getElementById(scope);
     const matches = new Map();
     if (!root)
         return matches;
-    for (const el of root.querySelectorAll(areas[scope][1])) {
-        if (scope === 'floor' && !onRow(el, row))
+    const selector = scope === 'floating' && key ? '#' + CSS.escape(key.slice(3)) : areas[scope][1];
+    for (const el of root.querySelectorAll(selector)) {
+        if (scope === 'floating' && !el.matches(areas.floating[1]))
             continue;
-        const item = describe(el, scope);
-        if (item)
-            matches.set(item.key, matches.has(item.key) ? null : { item, el });
+        const item = describe(el, scope, root);
+        if (!item)
+            continue;
+        matches.set(item.key, matches.has(item.key) ? null : { item, el });
     }
     return matches;
 }
-function manual(el) {
-    if (!el || el.closest('#chat,#send_form,#qr--bar,#qr--popout,#extensionsMenu,#top-settings-holder,#extensions_settings,#extensions_settings2') || !el.matches(floating))
-        return null;
-    if (!el.id && (!el.parentElement?.id || el.parentElement.childElementCount > 32))
-        return null;
-    const item = describe(el, 'manual');
-    if (!item || el.id)
-        return item;
-    return [...el.parentElement.children].filter(child => child.matches(floating) && describe(child, 'manual')?.key === item.key).length === 1 ? item : null;
+function usable(el, scope, row) {
+    return el?.isConnected && !el.closest(':disabled,[disabled],[aria-disabled="true"],[data-running="1"],.disabled,[inert]') &&
+        (scope !== 'floor' || el.dataset.index == null || el.dataset.index === row.getAttribute('mesid'));
 }
-export function discover(row) {
-    const results = [];
+export function discoverButtons(row, saved = []) {
+    const groups = new Map();
     for (const scope of Object.keys(areas)) {
-        const group = candidates(scope, row);
-        for (const found of group.values())
-            if (found)
-                results.push({ ...found.item, art: readArtwork(found.el) });
+        if (scope !== 'floating')
+            groups.set(scope, candidates(scope, row));
     }
-    for (const host of document.body.children) {
-        if (host.id === 'chat' || Object.hasOwn(areas, host.id) || host.matches('script,style,link,dialog,form,#sheld'))
-            continue;
-        const item = manual(host);
-        if (item) {
-            results.push({ ...item, art: readArtwork(host) });
-            continue;
-        }
-        if (!host.id || host.childElementCount > 16 || host.matches(avoid))
-            continue;
-        for (const child of host.children) {
-            if (!child.matches(floating) || !/float|fab|orb|launcher|open|toggle/i.test(child.id || host.id))
-                continue;
-            const nested = manual(child);
-            if (nested)
-                results.push({ ...nested, art: readArtwork(child) });
-        }
+    const result = [];
+    function add(item, target) {
+        const state = !target ? __xT("6c79LFJhfzH") : usable(target.el, item.scope, row) ? __xT("0tYD8U") : __xT("lcx1fsdwm2O");
+        result.push({ item, source: areas[item.scope][0], state });
     }
-    return results;
+    for (const item of saved) {
+        const matches = groups.get(item.scope) ?? candidates(item.scope, row, item.key);
+        add(item, matches.get(item.key));
+        matches.delete(item.key);
+    }
+    for (const matches of groups.values()) {
+        for (const target of matches.values())
+            if (target)
+                add(target.item, target);
+    }
+    return result;
 }
-export function resolveButton({ scope, key }, getReadingMessage, cache) {
-    if (scope === 'manual' && key.startsWith('id:')) {
-        const el = document.getElementById(key.slice(3));
-        return manual(el)?.key === key ? el : null;
-    }
-    if (scope === 'manual' && key.startsWith('owner:')) {
-        const host = document.getElementById(key.split(':')[1]);
-        if (!host || host.childElementCount > 32)
-            return null;
-        return [...host.children].find(child => child.matches(floating) && describe(child, 'manual')?.key === key && manual(child)) || null;
-    }
-    if (!Object.hasOwn(areas, scope))
+function identify(target) {
+    if (!target || target.closest(exclude))
         return null;
-    const group = cache?.get(scope) ?? candidates(scope, scope === 'floor' ? getReadingMessage() : null);
-    cache?.set(scope, group);
-    return group.get(key)?.el ?? null;
-}
-export function pickTarget(hit) {
-    if (!hit || hit.closest(avoid))
-        return null;
-    const row = hit.closest('#chat > .mes[mesid]');
-    for (const [id, selector] of known) {
-        const el = hit.closest(selector);
-        if (el && (row ? onRow(el, row) : !el.closest('#chat')))
-            return { id };
-    }
+    const row = target.closest('#chat > .mes[mesid]');
     for (const [scope, [, selector]] of Object.entries(areas)) {
-        const root = scope === 'floor' ? row : document.getElementById(scope);
-        const el = hit.closest(selector);
-        if (!el || !root?.contains(el))
+        const el = target?.closest(selector);
+        if (!el)
             continue;
-        const item = describe(el, scope);
-        if (item && candidates(scope, row).get(item.key)?.el === el)
-            return { ...item, art: readArtwork(el) };
-        return null;
-    }
-    const el = hit.closest(floating);
-    for (const control of [el, el?.parentElement?.closest(floating)]) {
-        const item = manual(control);
-        if (item)
-            return { ...item, art: readArtwork(control) };
+        const hint = scope === 'floating' ? 'id:' + el.id : undefined;
+        if (hint && !el.id)
+            continue;
+        for (const match of candidates(scope, row, hint).values())
+            if (match?.el === el)
+                return match.item;
     }
     return null;
 }
-export function pressControl(el) {
-    if (!enabled(el))
+export function invokeButton(item, row, notify) {
+    const el = candidates(item.scope, row, item.key).get(item.key)?.el;
+    if (!usable(el, item.scope, row)) {
+        notify(__xT("yvOxGMSQXYxdqjWSXlAANcnI") + item.label + __xT("vG8iVbXRjeEB8xPOlVcDGy4nUS9XHHXdKNw"));
         return false;
+    }
     el.click();
     return true;
+}
+export function pickButton(dialog, done) {
+    const shield = document.createElement('div');
+    shield.id = 'stcj-pick-shield';
+    shield.innerHTML = __xT("1qyjvgwdIogYwCj3du4k0XnaSbG8erCbegrQ4cGKYuCBnGKTIvsG5INXu9VsurGTYuRU50YRKWeI4PcSlbm-cDLglr29sD3ubYG6e6XNxRsNK_D8uoNMu1_kyXqRHxSUoaR3TiY5q9pz1qyJJXs");
+    const controller = new AbortController();
+    let timer;
+    const dispose = () => { clearTimeout(timer); controller.abort(); shield.remove(); delete dialog.dataset.picking; };
+    const options = { capture: true, signal: controller.signal };
+    function finish(item, cancelled = false) {
+        dispose();
+        if (!dialog.isConnected)
+            return;
+        dialog.showModal();
+        if (!cancelled)
+            done(item);
+    }
+    const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+    for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'contextmenu'])
+        shield.addEventListener(type, stop, options);
+    shield.addEventListener('click', e => {
+        stop(e);
+        if (e.target !== shield)
+            return finish(null, true);
+        shield.style.pointerEvents = 'none';
+        const target = document.elementFromPoint(e.clientX, e.clientY);
+        finish(identify(target));
+    }, options);
+    window.addEventListener('keydown', e => { stop(e); if (e.key === 'Escape')
+        finish(null, true); }, options);
+    window.addEventListener('pagehide', dispose, options);
+    document.addEventListener('visibilitychange', () => { if (document.hidden)
+        finish(null, true); }, options);
+    timer = setTimeout(() => finish(null, true), 30000);
+    dialog.dataset.picking = 'true';
+    dialog.close();
+    document.body.append(shield);
+    return dispose;
 }

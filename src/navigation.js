@@ -1,6 +1,6 @@
-import { T as __xT } from "./textTable.js?v=4.4.2";
-import { measureReadingFloor } from "./visible-floor.js?v=4.4.2";
-import * as constants from "./constants.js?v=4.4.2";
+import { T as __xT } from "./textTable.js?v=4.5.1";
+import { measureReadingFloor } from "./visible-floor.js?v=4.5.1";
+import * as constants from "./constants.js?v=4.5.1";
 export const requiredServices = [
     "clamp",
     "executeChatJump",
@@ -11,7 +11,7 @@ export const requiredServices = [
     "getHostEventTypes",
     "getMessageElement",
     "log",
-    "swipeLatest",
+    "swipeLatest", "scheduleNavigationRender",
     "toastInfo",
     "toastWarn",
     "waitForDom"
@@ -129,7 +129,8 @@ export function createFeature({ state, dependencies, hostImports }) {
     }
     async function quickFlipLatestMessagePage(direction = 'right') {
         const isLeft = direction === 'left';
-        const directionText = isLeft ? __xT("Ndq") : __xT("wJT");
+        if (!isLeft && direction !== 'right' && direction !== 'reroll')
+            return false;
         const pageDirectionText = isLeft ? __xT("Q3MsPa") : __xT("QoMsPa");
         const ctx = dependencies.getHostContext();
         if (!ctx?.chat?.length) {
@@ -137,7 +138,7 @@ export function createFeature({ state, dependencies, hostImports }) {
             return false;
         }
         if (isLeft && typeof ctx?.swipe?.to !== 'function') {
-            dependencies.toastWarn(`${__xT("MAn08I0uBPXCZvrVYsH")}${directionText}${__xT("tfmGuTq-")}`);
+            dependencies.toastWarn(__xT("T8Rgh5scYVFYVvBgkHAQCHx8MJ_4YD"));
             return false;
         }
         const identity = dependencies.getCurrentChatId(ctx);
@@ -146,6 +147,7 @@ export function createFeature({ state, dependencies, hostImports }) {
                 return false;
             if (identity !== dependencies.getCurrentChatId())
                 return false;
+            dependencies.scheduleNavigationRender(ctx.chat.length - 1);
             return true;
         }
         catch (e) {
@@ -259,12 +261,12 @@ export function createFeature({ state, dependencies, hostImports }) {
             state.navigation.messageDomObserver.observe(chat, { childList: true, subtree: true });
         }
     }
-    function measureCurrent() {
-        return measureReadingFloor(dependencies.getChatContainer(), dependencies.getChatScrollElement());
+    function measureCurrent(explicitRow) {
+        return measureReadingFloor(dependencies.getChatContainer(), dependencies.getChatScrollElement(), explicitRow);
     }
     function getReadingMessage() { return measureCurrent()?.row ?? null; }
-    function alignCurrentMessage(block) {
-        const target = measureCurrent();
+    function alignCurrentMessage(block, explicitRow) {
+        const target = measureCurrent(explicitRow);
         return target ? scrollMessageInChat(target.row, block, 'auto', target) : false;
     }
     function getAnchorMesId() {

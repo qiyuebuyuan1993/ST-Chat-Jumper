@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=4.4.2";
-import * as constants from "./constants.js?v=4.4.2";
+import { T as __xT } from "./textTable.js?v=4.5.1";
+import * as constants from "./constants.js?v=4.5.1";
 export const requiredServices = [
     "buildFavoriteSwipeBadgeHtml",
     "clamp",
@@ -14,7 +14,7 @@ export const requiredServices = [
     "getFavoriteStatusDescription",
     "getFavoriteStatusLabel",
     "getRecentFavoriteItems",
-    "jumpToFavoriteItemFromRecentList",
+    "jumpToFavoriteItem",
     "normalizeRootScale",
     "openFavoritesManager",
     "resolveFavoriteTarget",
@@ -541,7 +541,7 @@ export function createFeature({ state, dependencies }) {
                 return;
             e.preventDefault();
             e.stopPropagation();
-            await dependencies.jumpToFavoriteItemFromRecentList(favoriteItem);
+            await dependencies.jumpToFavoriteItem(favoriteItem);
         });
     }
     return { removeFavoriteQuickMenuOverlay, positionFavoriteQuickMenuOverlay, renderFavoriteQuickMenuOverlay, closeFavoriteQuickMenu, openFavoriteQuickMenu, getFavoritePanelElement, getRootViewportScale, getFavoritePanelViewportMetrics, getFavoritePanelCssSizeLimits, applyFavoritePanelViewportPosition, applyFavoritePanelDefaultPosition, applyFavoritePanelPosition, attachFavoritePanelDrag, persistFavoritePanelPosition, applyFavoritePanelSize, attachFavoritePanelResize, closeFavPanel, updateFavoritesUI, bindFavoritesPanel };

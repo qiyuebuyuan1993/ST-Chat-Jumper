@@ -1,6 +1,9 @@
-import { T as __xT } from "./textTable.js?v=4.4.2";
-import { ACTION_CATALOG, toolbarTarget } from "./action-catalog.js?v=4.4.2";
-export const requiredServices = ['handleAction', 'isSelectionCurrent', 'isSwipePreviewerAvailable', 'toastInfo', 'getToolbarCount'];
+import { T as __xT } from "./textTable.js?v=4.5.1";
+import { pickedActions } from "./picked-buttons.js?v=4.5.1";
+import { listScriptButtons } from "./script-buttons.js?v=4.5.1";
+import { listQuickReplies, resolveQr } from "./quick-replies.js?v=4.5.1";
+import { ACTION_CATALOG, toolbarTarget } from "./action-catalog.js?v=4.5.1";
+export const requiredServices = ['getHostContext', 'getReadingMessage', 'handleAction', 'replaceSelectionPunctuation', 'isSelectionCurrent', 'isSwipePreviewerAvailable', 'toastInfo', 'getToolbarCount', 'refreshButtonLayout'];
 export function createFeature({ dependencies }) {
     const actions = new Map();
     const requirements = { swipePreviewer: () => dependencies.isSwipePreviewerAvailable() };
@@ -10,28 +13,67 @@ export function createFeature({ dependencies }) {
         const key = `${action.type}:${action.id}`;
         if (actions.has(key))
             throw new Error(`Duplicate shortcut action: ${key}`);
-        actions.set(key, { ...action });
-        return () => actions.delete(key);
+        const entry = { ...action };
+        actions.set(key, entry);
+        return () => actions.get(key) === entry && actions.delete(key);
     }
     for (const item of ACTION_CATALOG)
         registerShortcutAction({
-            type: 'plugin', id: item.id, label: item.label, icon: item.icon, requires: item.requires,
+            type: 'plugin', id: item.id, label: item.label, icon: item.icon, requires: item.requires, floorTarget: item.floorTarget,
             execute: options => dependencies.handleAction(item.run || item.id, options),
         });
-    function listShortcutActions() { return [...actions.values()].map(({ type, id, label, icon }) => ({ type, id, label, icon })); }
+    function publishButtonApi() {
+        if (window.STChatJumper)
+            return () => { };
+        const removals = new Set();
+        let live = true;
+        function registerButton({ id, label, icon, execute }) {
+            if (!live)
+                throw new Error('ST Chat Jumper has been unloaded');
+            if (!/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+$/.test(id) || typeof id !== 'string' || id.length > 100 || typeof label !== 'string' || !label.trim()) {
+                throw new TypeError('Expected namespaced button id (extension.button) and label');
+            }
+            const remove = registerShortcutAction({ type: 'external', id, label: label.trim(), icon, execute });
+            removals.add(remove);
+            dependencies.refreshButtonLayout();
+            return () => { if (removals.delete(remove) && remove())
+                dependencies.refreshButtonLayout(); };
+        }
+        const api = Object.freeze({ registerButton });
+        window.STChatJumper = api;
+        window.dispatchEvent(new CustomEvent('stcj:ready'));
+        return () => {
+            live = false;
+            for (const remove of removals)
+                remove();
+            removals.clear();
+            if (window.STChatJumper === api)
+                delete window.STChatJumper;
+        };
+    }
+    const picked = () => pickedActions(dependencies.getHostContext?.(), dependencies.getReadingMessage, dependencies.toastInfo);
+    function resolveShortcut(ref) {
+        if (ref?.type === 'external' && ref.id?.startsWith?.('dom:'))
+            return picked().find(a => a.id === ref.id);
+        if (ref?.type === 'script')
+            return listScriptButtons().find(a => a.id === ref.id);
+        if (ref?.type === 'qr')
+            return resolveQr(ref.id);
+        return actions.get(ref?.type + ':' + ref?.id);
+    }
+    function listShortcutActions(includeQr = true) { return [...actions.values(), ...picked(), ...listScriptButtons(), ...(includeQr ? listQuickReplies() : [])].map(({ type, id, label, icon }) => ({ type, id, label, icon })); }
     function isShortcutActionAvailable(ref) {
-        const action = actions.get(`${ref?.type}:${ref?.id}`);
+        const action = resolveShortcut(ref);
         return !!action && (!action.requires || !!requirements[action.requires]?.());
     }
     async function executeShortcutAction(ref, selectionInfo, heldRow) {
-        const action = actions.get(`${ref?.type}:${ref?.id}`);
+        const action = resolveShortcut(ref);
         if (!action) {
-            dependencies.toastInfo(__xT("PxwqzapsZXSNK90Gid1xs4Dnvde863Qd8pV"));
+            dependencies.toastInfo(__xT("vXT0Fgr1TLbjXRaxvok2Mzt142H_ga"));
             return false;
         }
-        const usesSelection = action.type === 'plugin' && ['quickEdit', 'quickDelete', 'swipePreview'].includes(action.id);
-        if (usesSelection && selectionInfo && !dependencies.isSelectionCurrent(selectionInfo)) {
-            dependencies.toastInfo(__xT("BVXo87MX6jesOXP0gzBRXcOj1VfoQ0uJod5-KeoXoy17Dw"));
+        if (action.floorTarget && selectionInfo && !dependencies.isSelectionCurrent(selectionInfo)) {
+            dependencies.toastInfo(__xT("51iC40BWGuo6-708RSBXLoLnlmvPzwaboq9UsU"));
             return false;
         }
         try {
@@ -50,17 +92,27 @@ export function createFeature({ dependencies }) {
             }
             if (index !== undefined)
                 await action.execute({ index });
-            else if (usesSelection)
-                await action.execute({ selectionInfo });
+            else if (action.type === 'script' && action.requiresSelection) {
+                try {
+                    await action.execute({ selectionInfo, replaceSelection: dependencies.replaceSelectionPunctuation });
+                }
+                catch (error) {
+                    dependencies.toastInfo(error.message);
+                    return false;
+                }
+            }
+            else if (action.floorTarget)
+                return (await action.execute({ selectionInfo })) !== false;
             else
                 return (await action.execute()) !== false;
             return true;
         }
         catch (error) {
             console.warn('[STCJ] Shortcut action failed', error);
-            dependencies.toastInfo(__xT("2Kfu6gmMD1JNcd8CGeMsVxnfzQo7VacJLh96Ld_oyGTtsBWw"));
+            dependencies.toastInfo(__xT("uXtT1sldDjkyBHJV5bbnJq3eBxZAi9XWUEHnKkb9EsD"));
             return false;
         }
     }
-    return { registerShortcutAction, listShortcutActions, isShortcutActionAvailable, executeShortcutAction };
+    function shortcutIcon(ref) { return resolveShortcut(ref)?.icon; }
+    return { shortcutIcon, publishButtonApi, registerShortcutAction, listShortcutActions, isShortcutActionAvailable, executeShortcutAction };
 }

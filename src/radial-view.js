@@ -1,9 +1,11 @@
-import { T as __xT } from "./textTable.js?v=4.4.2";
-import { normalizeRadialAppearance } from "./radial-config.js?v=4.4.2";
-import { actionIconSvg, actionLiveKind, formatLiveFloor, iconSvg } from "./action-catalog.js?v=4.4.2";
-import { drawPanelArtwork } from "./button-icons.js?v=4.4.2";
-import { resolveIconSource } from "./icon-library.js?v=4.4.2";
-export const requiredServices = [];
+import { T as __xT } from "./textTable.js?v=4.5.1";
+import { qrLabel } from "./quick-replies.js?v=4.5.1";
+import { normalizeRadialAppearance } from "./radial-config.js?v=4.5.1";
+import { actionIconSvg, actionLiveKind, formatLiveFloor, iconSvg } from "./action-catalog.js?v=4.5.1";
+import { drawPanelArtwork } from "./button-icons.js?v=4.5.1";
+import { resolveIconSource } from "./icon-library.js?v=4.5.1";
+import { buttonGlyph, isProviderButton } from "./provider-buttons.js?v=4.5.1";
+export const requiredServices = ['shortcutIcon'];
 export function sectorGeometry(index, count, radius, innerRadius, gap = 3, rotation = 0, arc = null, corner = 0) {
     if (!Number.isFinite(count) || count < 1)
         return { path: '', polygon: '', angle: 0 };
@@ -78,7 +80,7 @@ export function sectorIconSvg(item) {
         return '';
     return item?.action ? actionIconSvg(item.action) : item?.submenu ? iconSvg('more') : '';
 }
-export function createSectorIcon(item) {
+export function createSectorIcon(item, shortcutIcon) {
     if (!item || item.showIcon === false)
         return null;
     const source = resolveIconSource(item);
@@ -109,6 +111,10 @@ export function createSectorIcon(item) {
             return icon;
     }
     const markup = sectorIconSvg(item);
+    if (!markup && shortcutIcon && isProviderButton(item.action?.type + ':' + item.action?.id)) {
+        icon.append(buttonGlyph({ icon: shortcutIcon(item.action) }));
+        return icon;
+    }
     if (!markup)
         return null;
     icon.innerHTML = markup;
@@ -145,7 +151,7 @@ function applyWheelVariables(target, a) {
     for (const [key, value] of Object.entries(variables))
         target.style.setProperty(`--wheel-${key}`, value);
 }
-function buildRingButtons({ container, items, count, outerRadius, innerRadius, appearance, className, indexAttr, tier, extraIndexAttr, onClick, onHover, parentOpenIndex = -1, arc = null, liveValues = null }) {
+function buildRingButtons({ shortcutIcon, container, items, count, outerRadius, innerRadius, appearance, className, indexAttr, tier, extraIndexAttr, onClick, onHover, parentOpenIndex = -1, arc = null, liveValues = null }) {
     const gap = appearance.shape === 'solid' ? 0 : appearance.gap + (appearance.shape === 'petals' ? 4 : 0);
     const arcFraction = arc ? arc.span / 360 : 1;
     return items.map((item, index) => {
@@ -156,9 +162,10 @@ function buildRingButtons({ container, items, count, outerRadius, innerRadius, a
         const button = document.createElement('button');
         button.type = 'button';
         button.className = `${className}${index === parentOpenIndex ? ' is-submenu-open' : ''}${isEmpty ? ' is-empty-sector' : ''}${compact ? ' is-compact' : ''}${item.submenu && item.action ? ' has-parent-action' : ''}`;
-        button.title = item.label;
+        const title = qrLabel(item);
+        button.title = title;
         button.setAttribute('role', 'menuitem');
-        button.setAttribute('aria-label', `${index + 1}. ${item.label}${item.submenu ? __xT("Q-oYzwAE42c") : ''}`);
+        button.setAttribute('aria-label', `${index + 1}. ${title}${item.submenu ? __xT("Q-oYzwAE42c") : ''}`);
         button.dataset[indexAttr] = index;
         if (extraIndexAttr)
             button.dataset[extraIndexAttr] = index;
@@ -179,13 +186,13 @@ function buildRingButtons({ container, items, count, outerRadius, innerRadius, a
         content.style.width = `${Math.max(32, Math.min((outerRadius - innerRadius) * (tier === 'sub' ? 2.1 : 1.35), 2 * Math.PI * distance * arcFraction / Math.max(1, count) * .73))}px`;
         if (item.color)
             content.style.color = item.color;
-        const icon = createLiveBadge(item, liveValues) || createSectorIcon(item);
+        const icon = createLiveBadge(item, liveValues) || createSectorIcon(item, shortcutIcon);
         if (icon)
             content.append(icon);
         if (item.showLabel) {
             const label = document.createElement('span');
             label.className = 'stcj-sector-label';
-            label.textContent = item.label;
+            label.textContent = title;
             content.append(label);
         }
         if (item.submenu) {
@@ -202,7 +209,7 @@ function buildRingButtons({ container, items, count, outerRadius, innerRadius, a
         return button;
     });
 }
-export function createFeature() {
+export function createFeature({ dependencies = {} } = {}) {
     function createRadialView({ menu, appearance, radius, onChoose, onSubChoose, onCenter, onHover, onSubHover, selected = -1, submenu = null, subAppearance = null, subSelected = -1, parentIndex = -1, activeTier = 'main', preview = false, cascade = null, onCascadeChoose, liveValues = null, }) {
         const a = normalizeRadialAppearance(appearance);
         const hasSubmenu = !!(submenu && Array.isArray(submenu.items) && submenu.items.length > 0);
@@ -233,6 +240,7 @@ export function createFeature() {
             const subPrimaryAttr = activeTier === 'sub' ? 'index' : 'subIndex';
             const subSecondaryAttr = activeTier === 'sub' ? 'subIndex' : null;
             subButtons = buildRingButtons({
+                shortcutIcon: dependencies.shortcutIcon,
                 container: subringEl,
                 items: submenu.items,
                 count: submenu.items.length,
@@ -269,6 +277,7 @@ export function createFeature() {
             el.style.width = el.style.height = `${groupBounds.subOuter * 2}px`;
             applyWheelVariables(el, groupA);
             const groupButtons = buildRingButtons({
+                shortcutIcon: dependencies.shortcutIcon,
                 container: el, items: group.menu.items, count: group.menu.items.length,
                 outerRadius: groupBounds.subOuter, innerRadius: groupBounds.subInner, appearance: groupA,
                 className: 'stcj-radial-subitem', indexAttr: 'subIndex', tier: 'sub',
@@ -281,6 +290,7 @@ export function createFeature() {
         const mainClassName = hasSubmenu && activeTier === 'sub' ? 'stcj-radial-parent-item' : 'stcj-radial-item';
         const mainIndexAttr = hasSubmenu && activeTier === 'sub' ? 'parentIndex' : 'index';
         const buttons = buildRingButtons({
+            shortcutIcon: dependencies.shortcutIcon,
             container: ring,
             items: menu.items,
             count: menu.items.length,

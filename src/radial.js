@@ -1,7 +1,7 @@
-import { T as __xT } from "./textTable.js?v=4.4.2";
-import { resolveSubringBounds, resolveWheelAppearance, arcHitIndex } from "./radial-view.js?v=4.4.2";
-import { normalizeRadialAppearance } from "./radial-config.js?v=4.4.2";
-export const requiredServices = ['getHostContext', 'getCurrentChatId', 'getRadialConfig', 'executeShortcutAction', 'createRadialView', 'loadIconLibrary', 'iconLibraryStatus', 'getCurrentFloor', 'listenChatSurface', 'isChatFrame', 'getSelectionInfo', 'shouldSuppressButtonAction', 'toastInfo'];
+import { T as __xT } from "./textTable.js?v=4.5.1";
+import { resolveSubringBounds, resolveWheelAppearance, arcHitIndex } from "./radial-view.js?v=4.5.1";
+import { normalizeRadialAppearance } from "./radial-config.js?v=4.5.1";
+export const requiredServices = ['getHostContext', 'getCurrentChatId', 'getRadialConfig', 'executeShortcutAction', 'createRadialView', 'loadIconLibrary', 'iconLibraryStatus', 'getCurrentFloor', 'listenChatSurface', 'isChatFrame', 'getSelectionInfo', 'captureFloorTarget', 'shouldSuppressButtonAction', 'toastInfo'];
 export function radialHitTest(x, y, center, count, deadZone, cancelDistance, rotation = 0) {
     const dx = x - center.x, dy = y - center.y;
     const distance = Math.hypot(dx, dy);
@@ -14,7 +14,7 @@ export function radialCenter(x, y, radius, width, height) {
     return { x: width < margin * 2 ? width / 2 : Math.max(margin, Math.min(width - margin, x)), y: height < margin * 2 ? height / 2 : Math.max(margin, Math.min(height - margin, y)) };
 }
 export function isRadialExcluded(target) {
-    return !target?.closest || !!target.closest('input, textarea, select, button, a, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="button"], [role="combobox"], [role="slider"], summary, audio, video, [draggable="true"], [role="dialog"], dialog, .popup, [data-action="openRadial"], #stcj-root, #stcj-settings-window, #stcj-settings-panel, .stcj-favorites-modal');
+    return !target?.closest || !!target.closest('input, textarea, select, button, a, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="button"], [role="combobox"], [role="slider"], summary, audio, video, [draggable="true"], [role="dialog"], dialog, .popup, [data-action="openRadial"], #stcj-root, #stcj-pick-shield, #stcj-settings-window, #stcj-settings-panel, .stcj-favorites-modal');
 }
 export const EDITOR_SELECTOR = '#curEditTextarea';
 export const COMPOSER_SELECTOR = '#send_textarea';
@@ -481,7 +481,7 @@ export function createFeature({ state, dependencies }) {
         const allowPair = (input, c) => c.enabled && c.touchTwoFinger &&
             (input.target.closest?.(EDITOR_SELECTOR) || radialTargetAllowed(input, c, 'touch'));
         function startHold(p) {
-            if (pending !== p || !openRadial(p.x, p.y, p.id, true, { keepFocus: true, selectionInfo: p.selectionInfo, holdTarget: p.target }))
+            if (pending !== p || !openRadial(p.x, p.y, p.id, true, { keepFocus: true, selectionInfo: p.selectionInfo ?? p.heldFloor ?? null, holdTarget: p.target }))
                 return;
             active.heldRow = p.heldRow;
             active.releaseTouch = dependencies.listenChatSurface('touchmove', ({ event, innerTarget }) => {
@@ -534,6 +534,9 @@ export function createFeature({ state, dependencies }) {
             pending = { id: e.pointerId, x, y, touch, time, config: c, frame, target: innerTarget, mode, selectionInfo };
             if (mode === 'longPress') {
                 pending.heldRow = captureHeldRow(input.target);
+                const row = input.target.closest?.('#chat > .mes[mesid]');
+                if (!selectionInfo && row)
+                    pending.heldFloor = dependencies.captureFloorTarget(row);
                 holdTimer = setTimeout(startHold, c.longPress, pending);
             }
         }, true);

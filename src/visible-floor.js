@@ -25,12 +25,18 @@ function firstVisible(rows, top) {
     }
     return low;
 }
-export function measureReadingFloor(chat, scroll) {
+export function measureReadingFloor(chat, scroll, explicitRow = null) {
     if (!chat || !scroll)
         return null;
     const vp = viewport(scroll);
     if (!(vp.bottom > vp.top))
         return null;
+    if (explicitRow) {
+        if (explicitRow.parentElement !== chat || !explicitRow.matches('.mes[mesid]'))
+            return null;
+        const box = explicitRow.getBoundingClientRect();
+        return box.bottom > box.top ? { row: explicitRow, scroll, vp, box } : null;
+    }
     const rows = chat.children;
     const center = (vp.top + vp.bottom) / 2;
     const rect = chat.getBoundingClientRect?.();

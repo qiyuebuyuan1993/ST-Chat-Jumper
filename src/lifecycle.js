@@ -1,4 +1,4 @@
-import * as constants from "./constants.js?v=4.4.2";
+import * as constants from "./constants.js?v=4.5.1";
 export const requiredServices = [
     "buildUI",
     "destroyRadial",
@@ -16,7 +16,7 @@ export const requiredServices = [
     "getHostEventTypes",
     "resetMessageVisibilityObservers",
     "restoreHostStyles",
-    "stopCurrentFloorWatch"
+    "cancelNavigationRender", "stopCurrentFloorWatch"
 ];
 export function createFeature({ state, dependencies }) {
     function isActuallyReady() {
@@ -82,6 +82,7 @@ export function createFeature({ state, dependencies }) {
             try {
                 dependencies.destroyOutline();
                 dependencies.destroyToolbarEntry();
+                dependencies.cancelNavigationRender();
                 dependencies.stopCurrentFloorWatch();
                 state.layout.detachFloorIndicator = null;
             }

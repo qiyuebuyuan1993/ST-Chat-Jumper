@@ -1,6 +1,8 @@
-import { T as __xT } from "./textTable.js?v=4.4.2";
-import { isPanelId } from "./panel-buttons.js?v=4.4.2";
-import * as constants from "./constants.js?v=4.4.2";
+import { T as __xT } from "./textTable.js?v=4.5.1";
+import { isPanelId } from "./panel-buttons.js?v=4.5.1";
+import { isIconId } from "./icon-library.js?v=4.5.1";
+import { isProviderButton } from "./provider-buttons.js?v=4.5.1";
+import * as constants from "./constants.js?v=4.5.1";
 export const requiredServices = [
     "listPanelButtons",
     "clamp",
@@ -9,10 +11,10 @@ export const requiredServices = [
 export function createFeature({ state, dependencies }) {
     function normalizeButtons(stored) {
         const missing = new Map(constants.CONFIGURABLE_BUTTONS.map(def => [def.id, def]));
-        for (const def of dependencies.listPanelButtons())
+        for (const def of dependencies.listPanelButtons?.() ?? [])
             missing.set(def.id, def);
         const buttons = [];
-        const savedPanels = new Set();
+        const savedPanels = new Set(), providers = new Set();
         for (const item of Array.isArray(stored) ? stored : []) {
             if (isPanelId(item?.id)) {
                 if (savedPanels.has(item.id) || savedPanels.size >= 64)
@@ -20,9 +22,13 @@ export function createFeature({ state, dependencies }) {
                 savedPanels.add(item.id);
                 missing.delete(item.id);
             }
-            else if (!missing.delete(item?.id))
-                continue;
+            else if (!missing.delete(item?.id)) {
+                if (!isProviderButton(item?.id) || !item.enabled || providers.has(item.id))
+                    continue;
+                providers.add(item.id);
+            }
             buttons.push({ id: item.id, enabled: item.enabled !== false,
+                ...(isIconId(item.iconId) ? { iconId: item.iconId } : {}),
                 order: Number.isFinite(item.order) ? item.order : buttons.length });
         }
         buttons.sort((a, b) => a.order - b.order);

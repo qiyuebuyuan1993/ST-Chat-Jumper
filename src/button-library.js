@@ -1,7 +1,7 @@
-import { T as __xT } from "./textTable.js?v=4.4.2";
-import { drawArtwork, readArtwork, rememberArtwork } from "./button-icons.js?v=4.4.2";
-import { EXT_SETTINGS_KEY, ICONS, MAX_TOOLBARS } from "./constants.js?v=4.4.2";
-import { discover, floorControl, pickTarget, pressControl, resolveButton } from "./button-discovery.js?v=4.4.2";
+import { T as __xT } from "./textTable.js?v=4.5.1";
+import { drawArtwork, readArtwork, rememberArtwork } from "./button-icons.js?v=4.5.1";
+import { EXT_SETTINGS_KEY, ICONS, MAX_TOOLBARS } from "./constants.js?v=4.5.1";
+import { discover, floorControl, pickTarget, pressControl, resolveButton } from "./local-buttons.js?v=4.5.1";
 const messages = [
     { id: 'ext-tuiqiao-lens', label: __xT("MlpnA54cH5kSrr44jcykBLGu"), icon: 'eye' },
     { id: 'ext-baibai-tag', label: __xT("Wf8KXYuuDqQy__6t7MeKejtrBxT"), icon: 'picture' },

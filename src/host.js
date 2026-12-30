@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=4.4.2";
-import * as constants from "./constants.js?v=4.4.2";
+import { T as __xT } from "./textTable.js?v=4.5.1";
+import * as constants from "./constants.js?v=4.5.1";
 export const requiredServices = [
     "log",
     "toastInfo",
@@ -192,8 +192,7 @@ export function createFeature({ state, dependencies, hostImports }) {
                 return false;
             }
             const options = atEnd ? {} : { forceSwipeId: right ? current + 1 : (current + count - 1) % count };
-            await live.swipe.to(null, direction, options);
-            return true;
+            return (await live.swipe.to(null, direction, options)) !== false;
         }
         finally {
             flipping = false;

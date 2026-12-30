@@ -1,12 +1,12 @@
-import { T as __xT } from "./textTable.js?v=4.4.2";
-import * as constants from "./constants.js?v=4.4.2";
+import { T as __xT } from "./textTable.js?v=4.5.1";
+import * as constants from "./constants.js?v=4.5.1";
 export const requiredServices = [
     "captureWindowScroll",
     "clamp",
     "commitEditor",
     "computeBestMatchForTextarea",
     "executeChatJump",
-    "getAnchorMesId",
+    "getCurrentFloor",
     "getChatContainer",
     "getChatScrollElement",
     "getCurrentChatId",
@@ -17,6 +17,8 @@ export const requiredServices = [
     "getRawMessageTextFromContext",
     "getSelectionContextInElement",
     "getSelectionInfo",
+    "isSelectionCurrent",
+    "locateUniqueSelection",
     "listenChatSurface",
     "log",
     "openEditor",
@@ -137,6 +139,52 @@ export function createFeature({ state, dependencies }) {
         }
         catch {
         }
+    }
+    async function replaceSelectionPunctuation(info, patterns, replacement) {
+        const ctx = dependencies.getHostContext();
+        if (!info || !dependencies.isSelectionCurrent(info) || getCurrentEditTextarea()) {
+            throw new Error(__xT("x75SvbPCAx4TO0J01hiIbZGfAkHNnAPtPYvx7bn3PsGWXOKN"));
+        }
+        const { mesId, selectionCtx, source: { message, text, swipe } } = info;
+        function replaceIn(raw) {
+            const ranges = dependencies.locateUniqueSelection(raw, selectionCtx, patterns);
+            if (!ranges)
+                throw new Error(__xT("GhJz50SQovoIYRGE_emj8pwPZyTPgt8segQe1Ke2ihI_BLhw5cmEOGB36NkDaQu_v2Tc9sqWTb2hLEs_AcJwSdRDb96e1D"));
+            let result = '', cursor = 0;
+            for (const range of ranges) {
+                result += raw.slice(cursor, range.start) + replacement;
+                cursor = range.end;
+            }
+            return result + raw.slice(cursor);
+        }
+        const next = replaceIn(text);
+        if (next === text)
+            return;
+        const display = message.extra?.display_text;
+        const nextDisplay = display ? (display === text ? next : replaceIn(display)) : null;
+        if (typeof ctx.saveChat !== 'function' || typeof ctx.updateMessageBlock !== 'function')
+            throw new Error(__xT("PtwHGR9MXAx5gM4t9GCe0XBN"));
+        const swipes = message.swipes;
+        if (swipes?.length && (!Number.isInteger(swipe) || swipes[swipe] !== text))
+            throw new Error(__xT("sxsf6elBx8coPimVpIEtBwro1CyUvNpIY0q"));
+        if (nextDisplay !== null)
+            message.extra.display_text = nextDisplay;
+        message.mes = next;
+        if (swipes?.length)
+            swipes[swipe] = next;
+        const events = dependencies.getHostEventTypes(ctx);
+        async function emit(type) {
+            if (type && ctx.eventSource?.emit)
+                await ctx.eventSource.emit(type, mesId);
+            if (dependencies.getCurrentChatId() !== info.source.chatId ||
+                dependencies.getHostContext()?.chat?.[mesId] !== message || message.swipe_id !== swipe) {
+                throw new Error(__xT("MtAKFDC5Zz_qQ0w0m4s0r5dZrAOylKAKpUlQvC5Shb2Sma9MGaE"));
+            }
+        }
+        await emit(events.MESSAGE_EDITED);
+        ctx.updateMessageBlock(mesId, message);
+        await emit(events.MESSAGE_UPDATED);
+        await ctx.saveChat();
     }
     function getCurrentEditTextarea() {
         const el = document.querySelector(constants.QUICK_EDIT.EDIT_TEXTAREA_SELECTOR);
@@ -260,7 +308,7 @@ export function createFeature({ state, dependencies }) {
             const winPos = dependencies.captureWindowScroll();
             const chatId = dependencies.getCurrentChatId();
             const selectionInfo = capturedSelection === undefined ? dependencies.getSelectionInfo() : capturedSelection;
-            const targetMesId = selectionInfo?.mesId ?? dependencies.getAnchorMesId();
+            const targetMesId = selectionInfo?.mesId ?? dependencies.getCurrentFloor().id;
             if (targetMesId == null) {
                 dependencies.toastWarn(__xT("JeiLUqqw0vTFbJjR2KnTraXS0zu"));
                 return false;
@@ -449,5 +497,5 @@ export function createFeature({ state, dependencies }) {
             state.editing.quickDeleteBusy = false;
         }
     }
-    return { isElementVisible, updateQuickEditButton, getMessageTextContainer, ensureQuickEditMirror, scrollTextareaToSelection, scrollMessageToComfortPosition, getCurrentEditTextarea, getEditingMessageElement, waitForEditTextarea, openMessageEdit, clickMessageDoneButton, detachQuickEditOutsideListener, clearQuickEditState, attachQuickEditMonitor, waitForEditorClosed, attachQuickEditOutsideListener, quickEditOpen, quickEditSave, handleQuickEditAction, getSelectedMessageIdForDelete, getNativeSwipeDeletionIndex, requestNativeMessageDelete };
+    return { replaceSelectionPunctuation, isElementVisible, updateQuickEditButton, getMessageTextContainer, ensureQuickEditMirror, scrollTextareaToSelection, scrollMessageToComfortPosition, getCurrentEditTextarea, getEditingMessageElement, waitForEditTextarea, openMessageEdit, clickMessageDoneButton, detachQuickEditOutsideListener, clearQuickEditState, attachQuickEditMonitor, waitForEditorClosed, attachQuickEditOutsideListener, quickEditOpen, quickEditSave, handleQuickEditAction, getSelectedMessageIdForDelete, getNativeSwipeDeletionIndex, requestNativeMessageDelete };
 }
